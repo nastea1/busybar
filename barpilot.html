@@ -193,11 +193,11 @@ canvas.screen{image-rendering:pixelated;display:block;background:#000}
 <body>
 
 <div id="topbar">
-  <div id="logo"><div class="led"></div><span><b>Bar</b>Pilot</span><span class="ver">v1.12</span></div>
+  <div id="logo"><div class="led"></div><span><b>Bar</b>Pilot</span><span class="ver">v1.13</span></div>
   <div class="tb-field">Device <input id="hostInput" placeholder="10.0.4.20" spellcheck="false"></div>
   <div class="tb-field">API key <input id="tokenInput" type="password" placeholder="(none)" style="width:100px" autocomplete="off"></div>
   <div id="connDot" title="connection"></div>
-  <div id="npChip"><span class="npdot"></span><span id="npText"></span><button id="npNext" title="next in rotation" style="display:none">⏭</button><button id="npStop">■</button></div>
+  <div id="npChip"><span class="npdot"></span><span id="npText"></span><button id="npNext" title="next in rotation" style="display:none">⏭</button><button id="npHold" title="hold overlays — use the bar's own buttons/menus; tap again to resume">🖐</button><button id="npStop">■</button></div>
   <div id="devSummary">
     <span id="sumName">—</span>
     <span>fw <b id="sumFw">—</b></span>
@@ -340,8 +340,10 @@ canvas.screen{image-rendering:pixelated;display:block;background:#000}
         </select></label>
         <button id="btnScWin">⬇ Windows .cmd</button>
         <button id="btnScMac">⬇ Mac .command</button>
+        <button id="btnScRemote">⬇ mini remote .html</button>
       </div>
-      <div class="hint">Generated for the current device address + API key. Windows: double-click the .cmd. Mac: run once in Terminal: <span class="mono">chmod +x ~/Downloads/busy-*.command</span> — then double-click works.</div>
+      <div class="hint">Generated for the current device address + API key. Windows: double-click the .cmd. Mac: run once in Terminal: <span class="mono">chmod +x ~/Downloads/busy-*.command</span> — then double-click works.
+      <br><b>Mini remote:</b> a tiny standalone page with big touch buttons (statuses, END BUSY, meeting, night mode) — open it on any device on your network, add it to a phone home screen, or keep it in a small always-on-top window. For true OS widgets, the iOS/macOS Shortcuts app can call the same API directly (action “Get contents of URL”) — e.g. DELETE <span class="mono">/api/display/draw</span> as an END BUSY home-screen button.</div>
     </div>
   </div>
 
@@ -679,7 +681,7 @@ canvas.screen{image-rendering:pixelated;display:block;background:#000}
   <!-- ================= INPUT ================= -->
   <div class="section" id="sec-input">
     <h2>Input</h2>
-    <p class="sub">POST /api/input?key=… — virtual remote for the device's physical controls</p>
+    <p class="sub">POST /api/input?key=… — virtual remote for the device's physical controls. Entering this section pauses animations/ticker so the bar's own menus are visible; they resume when you leave.</p>
     <div class="card">
       <div id="padGrid">
         <button data-key="apps">APPS</button><button data-key="up">▲ UP</button><button data-key="settings">SETTINGS</button>
@@ -798,7 +800,7 @@ canvas.screen{image-rendering:pixelated;display:block;background:#000}
     </div>
     <div class="card">
       <h3>Scan networks</h3>
-      <div class="row"><button id="btnWifiScan">Scan</button><span class="hint">not possible while connected (device limitation)</span></div>
+      <div class="row"><button id="btnWifiScan">Scan</button><span class="hint">the radio can only scan while Wi-Fi is <b>disconnected</b> — connected or stuck-connecting states time out (device limitation). Control the bar over USB (10.0.4.20) while you fix Wi-Fi.</span></div>
       <table class="tbl" id="wifiNets" style="display:none"><thead><tr><th>SSID</th><th>security</th><th>RSSI</th><th></th></tr></thead><tbody></tbody></table>
     </div>
     <div class="card">
@@ -844,6 +846,8 @@ canvas.screen{image-rendering:pixelated;display:block;background:#000}
         <button class="primary" id="btnShPair">Start pairing</button>
         <button class="danger" id="btnShErase">Erase all smart home links</button>
       </div>
+      <div class="hint" id="shPairStatus" style="margin-top:6px"></div>
+      <div class="hint" style="margin-top:6px">First press can take a bit — the Matter stack starts on demand (the bar answers 503 until it's up; this page retries automatically). If your Home app stalls at “check the manual… you'll be taken to the next step”: the phone must be able to reach the bar over the network — same Wi-Fi / VLAN (Matter uses mDNS), and the bar's own Wi-Fi must actually be <b>connected</b> (see the Wi-Fi section — a bar stuck “connecting” is unreachable and can't finish commissioning). USB networking only connects the bar to this computer, not to your phone.</div>
       <div id="shPairBox" style="display:none;margin-top:12px">
         <div class="row" style="align-items:flex-start">
           <canvas id="qrCanvas" width="200" height="200"></canvas>
@@ -1008,7 +1012,7 @@ canvas.screen{image-rendering:pixelated;display:block;background:#000}
         <button id="btnCmShow" class="primary">Show on bar</button>
         <label class="chk"><input type="checkbox" id="cmAmbient">ambient — refresh every minute</label>
       </div>
-      <div class="hint">Gauges fill against your budgets, in your color (default Claude orange). Sources: <b>this app</b> = questions asked here · <b>plan usage</b> = your Claude Code activity on this computer (Pro/Max plans) — download the helper, run it once (<span class="mono">python3 barpilot-usage-helper.py</span> on Mac, <span class="mono">py barpilot-usage-helper.py</span> on Windows) and leave it open; it serves rolling token totals computed from Claude Code's local transcripts. A browser page cannot log into claude.ai directly (Anthropic blocks cross-origin calls), which is why this tiny helper exists. Optional: hand the helper your Claude Code OAuth token and it will instead show your OFFICIAL plan percentages (the same 5-hour / weekly numbers Claude Code's /usage shows) — Mac: <span class="mono">BARPILOT_TOKEN=$(security find-generic-password -s "Claude Code-credentials" -w | python3 -c "import json,sys;print(json.load(sys.stdin)['claudeAiOauth']['accessToken'])") python3 barpilot-usage-helper.py</span> · Windows: <span class="mono">py barpilot-usage-helper.py %USERPROFILE%\\.claude\\.credentials.json</span>. The token stays on your machine and is only sent read-only to api.anthropic.com — your choice. · <b>Admin API</b> = org-wide API usage (admin key; browser access may be blocked by Anthropic).</div>
+      <div class="hint">Gauges fill against your budgets, in your color (default Claude orange). Sources: <b>this app</b> = questions asked here · <b>plan usage</b> = your Claude Code activity on this computer (Pro/Max plans) — download the helper, run it once (<span class="mono">python3 barpilot-usage-helper.py</span> on Mac, <span class="mono">py barpilot-usage-helper.py</span> on Windows) and leave it open; it serves rolling token totals computed from Claude Code's local transcripts. A browser page cannot log into claude.ai directly (Anthropic blocks cross-origin calls), which is why this tiny helper exists. If Claude Code is signed in on this computer, the helper automatically uses that sign-in (macOS Keychain / <span class="mono">~/.claude/.credentials.json</span>) to show your OFFICIAL plan percentages — the same 5-hour / weekly numbers Claude Code's /usage shows. No setup needed; <span class="mono">BARPILOT_TOKEN</span> or a file argument overrides it. The token stays on your machine and is only sent read-only to api.anthropic.com. · <b>Admin API</b> = org-wide API usage (admin key; browser access may be blocked by Anthropic).</div>
     </div>
     <div class="card">
       <h3>Usage <button id="btnCkReset" class="small" style="float:right">reset</button></h3>
@@ -1479,6 +1483,7 @@ async function api(method, path, opts){
     Object.assign(entry, { status: resp.status, ms, resp: respText.slice(0, 4000) });
     if (!opts.probe) logReq(entry);
     connOk(true);
+    try { drawGuard(method, path, opts, resp.status); } catch(e){}
     return { ok: resp.ok, status: resp.status, data, ms };
   } catch(err){
     clearTimeout(timer);
@@ -1538,9 +1543,25 @@ function connOk(ok){
   $('#connDot').className = ok ? 'ok' : 'bad';
   $('#connDot').title = ok ? 'connected' : 'unreachable';
 }
+let clockChecked = false;
+async function clockGuard(){
+  if (clockChecked) return;
+  clockChecked = true;
+  const tr = await api('GET', '/api/time', { probe: true });
+  if (!tr.ok || !tr.data.timestamp) return;
+  const dev = Date.parse(tr.data.timestamp);
+  if (isNaN(dev)) return;
+  const skew = Math.round((dev - Date.now()) / 1000);
+  if (Math.abs(skew) < 3) return;
+  /* the bar's RTC drifts — a skewed clock makes device-rendered countdowns start
+     at 15:00:0x instead of 15:00, so sync it once per page load */
+  const r = await api('POST', '/api/time/timestamp', { query: { timestamp: localIso() }, probe: true });
+  if (r.ok) toast('The bar\'s clock was ' + Math.abs(skew) + 's ' + (skew < 0 ? 'behind' : 'ahead') + ' — synced it to this computer', 'ok');
+}
 async function pollTop(){
   const r = await api('GET', '/api/status', { probe: true, timeout: 6000 });
   if (r.ok && r.data && typeof r.data === 'object'){
+    clockGuard();
     const d = r.data;
     if (d.firmware) $('#sumFw').textContent = d.firmware.version;
     if (d.power){
@@ -2137,6 +2158,187 @@ sectionHooks.screen = {
 
 /* ================= INPUT ================= */
 $$('#padGrid button').forEach(b => b.onclick = () => act(api('POST', '/api/input', { query: { key: b.dataset.key } }), 'key: ' + b.dataset.key));
+/* our overlays sit above the device's own menus — pause them while the remote is in use */
+let ovlPaused = null;
+async function overlaysPause(quiet){
+  if (ovlPaused) return;
+  const st = {
+    rot: rotation.on ? { list: rotation.list.slice() } : null,
+    anim: !rotation.on && animPlayTimer ? animName : null,
+    ticker: !!tkTimer,
+  };
+  if (!st.rot && !st.anim && !st.ticker) return;
+  ovlPaused = st;
+  if (st.ticker) await tkStop();
+  await animStopAll(true);
+  if (!quiet) toast('Animations/ticker paused so the bar\'s own screens are visible — they resume when you leave this section', 'ok');
+}
+async function overlaysResume(){
+  if (manualHold || swHold) return; /* held by 🖐 or by the physical switch */
+  const p = ovlPaused; ovlPaused = null;
+  if (!p) return;
+  if (p.rot) await startRotation(p.rot.list);
+  else if (p.anim && loadAnimByName(p.anim)) await animPlay({ quiet: true });
+  if (p.ticker) tkStart(true);
+}
+sectionHooks.input = { enter(){ overlaysPause(); }, leave(){ overlaysResume(); } };
+
+/* --- device-first watchdog: when the bar's own UI (menu, session, card) takes the
+   screen, every draw 409s. Back off automatically so the physical buttons work and
+   the bar's screens are usable; probe until the screen frees up, then resume. --- */
+let devHold = false, dev409s = [], devProbeTimer = null, meetHeld = false;
+/* --- manual hold: some device screens (transient overlays, certain cards) don't
+   reject draws, so the auto-watchdog can't see them — 🖐 gives the bar to the
+   user on demand and resumes on a second tap (or after 5 minutes) --- */
+let manualHold = false, manualHoldTimer = null;
+async function holdToggle(){
+  if (manualHold) return holdRelease();
+  manualHold = true;
+  if (meetTimer){ meetTimer.stop(); meetTimer = null; meetHeld = true; }
+  ovlPaused = null; /* re-capture current state even if a section pause is active */
+  const st = { rot: rotation.on ? { list: rotation.list.slice() } : null,
+               anim: !rotation.on && animPlayTimer ? animName : null, ticker: !!tkTimer };
+  if (st.rot || st.anim || st.ticker){
+    ovlPaused = st;
+    if (st.ticker) await tkStop();
+    await animStopAll(true);
+  }
+  npUpdate();
+  if (tabBC) tabBC.postMessage({ type: 'holdall', id: TAB_ID });
+  toast('Overlays held — the bar is all yours (its buttons and menus work now). Tap 🖐 to resume; auto-resumes in 5 min.', 'ok');
+  manualHoldTimer = setTimeout(holdRelease, 300000);
+}
+async function holdRelease(){
+  clearTimeout(manualHoldTimer);
+  manualHold = false;
+  if (meetHeld && meet){ meetHeld = false; meetNeedFull = true; meetLastDraw = 0; meetTimer = bgInterval(meetTick, 900); meetTick(); }
+  await overlaysResume();
+  if (tabBC) tabBC.postMessage({ type: 'resumeall', id: TAB_ID });
+  npUpdate();
+  toast('Resumed', 'ok');
+}
+$('#npHold').onclick = e => { e.stopPropagation(); holdToggle(); };
+
+/* --- multi-tab awareness: two open BarPilot pages both draw to the one bar and
+   fight (one pauses, the other's loop repaints a frame later). Same-browser tabs
+   now announce themselves, and 🖐 holds every tab at once. --- */
+const tabBC = ('BroadcastChannel' in window) ? new BroadcastChannel('barpilot') : null;
+const TAB_ID = Math.random().toString(36).slice(2);
+if (tabBC){
+  tabBC.onmessage = e => {
+    const m = e.data || {};
+    if (m.id === TAB_ID) return;
+    if (m.type === 'hello')
+      tabBC.postMessage({ type: 'here', id: TAB_ID, active: !!(animPlayTimer || tkTimer || meetTimer) });
+    if (m.type === 'here' && m.active)
+      toast('BarPilot is already open in another tab — and it\'s drawing. Two pages fight over the bar: stop or 🖐-hold one of them.', 'err');
+    if (m.type === 'holdall') overlaysPause(true);
+    if (m.type === 'resumeall') overlaysResume();
+  };
+  setTimeout(() => tabBC.postMessage({ type: 'hello', id: TAB_ID }), 1500);
+}
+
+/* --- physical switch watcher: the status stream announces slider moves
+   (SwitchPosition enum: 0 BUSY · 1 CUSTOM · 2 OFF · 3 APPS · 4 SETTINGS —
+   wire path state(2)→input(11)→switch(2)→position(1), zero omitted). When the
+   switch leaves OFF, BarPilot yields the screen so the bar's own cards and
+   menus are actually visible; flipping back to OFF resumes everything. --- */
+const SW_NAMES = ['BUSY', 'CUSTOM', 'OFF', 'APPS', 'SETTINGS'];
+let swWS = null, swHold = false;
+function swParse(buf){
+  const b = new Uint8Array(buf);
+  let i = 0;
+  const varint = () => { let v = 0, s = 0; while (i < b.length){ const x = b[i++]; v |= (x & 0x7F) << s; if (!(x & 0x80)) return v; s += 7; } return v; };
+  const walk = (end, want) => {
+    while (i < end){
+      const tag = varint(), fn = tag >> 3, wt = tag & 7;
+      if (wt === 0){ const v = varint(); if (fn === want) return { v }; }
+      else if (wt === 1) i += 8;
+      else if (wt === 5) i += 4;
+      else if (wt === 2){ const ln = varint(); if (fn === want) return { s: i, e: i + ln }; i += ln; }
+      else return null;
+    }
+    return null;
+  };
+  const f2 = walk(b.length, 2); if (!f2 || f2.s === undefined) return null;
+  i = f2.s; const f11 = walk(f2.e, 11); if (!f11 || f11.s === undefined) return null;
+  i = f11.s; const fsw = walk(f11.e, 2); if (!fsw || fsw.s === undefined) return null;
+  i = fsw.s; const fpos = walk(fsw.e, 1);
+  return fpos && fpos.v !== undefined ? fpos.v : 0; /* empty switch msg = BUSY (default 0) */
+}
+async function swOnPos(pos){
+  if (pos !== 2 && !swHold){
+    swHold = true;
+    if (meetTimer){ meetTimer.stop(); meetTimer = null; meetHeld = true; }
+    await overlaysPause(true);
+    toast('Switch → ' + (SW_NAMES[pos] || pos) + ' — BarPilot yields the screen. Flip back to OFF to resume.', 'ok');
+  } else if (pos === 2 && swHold){
+    swHold = false;
+    if (!manualHold){
+      if (meetHeld && meet){ meetHeld = false; meetNeedFull = true; meetLastDraw = 0; meetTimer = bgInterval(meetTick, 900); meetTick(); }
+      await overlaysResume();
+      toast('Switch → OFF — resuming', 'ok');
+    }
+  }
+}
+function swConnect(){
+  if (swWS) return;
+  try {
+    const ws = new WebSocket(baseUrl().replace(/^http/, 'ws') + '/api/status/ws');
+    ws.binaryType = 'arraybuffer';
+    ws.onopen = () => ws.send(JSON.stringify({ enable: true }));
+    ws.onmessage = ev => {
+      if (!(ev.data instanceof ArrayBuffer) || ev.data.byteLength > 100) return; /* switch deltas are tiny */
+      const pos = swParse(ev.data);
+      if (pos !== null && pos >= 0 && pos <= 4) swOnPos(pos);
+    };
+    ws.onclose = () => { if (swWS === ws) swWS = null; };
+    ws.onerror = () => { try { ws.close(); } catch(e){} };
+    swWS = ws;
+  } catch(e){ swWS = null; }
+}
+/* keep the watcher connected only while we have something on the screen */
+setInterval(() => {
+  const want = !!(animPlayTimer || tkTimer || meetTimer || rotation.on || swHold);
+  if (want) swConnect();
+  else if (swWS){ try { swWS.close(); } catch(e){} swWS = null; }
+}, 4000);
+function drawGuard(method, path, opts, status){
+  if (method !== 'POST' || path !== '/api/display/draw') return;
+  const app = opts && opts.json && opts.json.application_name;
+  if (app === 'busy_probe') return;
+  if (status === 409){
+    const now = Date.now();
+    dev409s.push(now);
+    dev409s = dev409s.filter(t => now - t < 6000);
+    if (!devHold && dev409s.length >= 3) devHoldStart();
+  } else if (status >= 200 && status < 300) dev409s.length = 0;
+}
+async function devHoldStart(){
+  devHold = true;
+  dev409s.length = 0;
+  await overlaysPause(true);
+  if (meetTimer){ meetTimer.stop(); meetTimer = null; meetHeld = true; }
+  toast('The bar is showing its own screen (menu, session or card) — overlays paused so its buttons work. Everything resumes when the screen frees up.', 'ok');
+  devProbeTimer = bgInterval(async () => {
+    if (manualHold || swHold) return; /* the user has the bar — don't auto-resume under them */
+    const r = await api('POST', '/api/display/draw', { json: { application_name: 'busy_probe', priority: 55,
+      elements: [{ id: 'p', type: 'rectangle', x: 0, y: 0, width: 1, height: 1, fill: 'solid', fill_colors: ['#00000000'], border_width: 0, display: 'front', timeout: 1 }] }, probe: true });
+    if (r.ok){
+      api('DELETE', '/api/display/draw', { query: { application_name: 'busy_probe' }, probe: true });
+      devHoldEnd();
+    }
+  }, 3000);
+}
+async function devHoldEnd(){
+  if (devProbeTimer) devProbeTimer.stop();
+  devProbeTimer = null;
+  if (!devHold) return;
+  devHold = false;
+  if (meetHeld && meet){ meetHeld = false; meetNeedFull = true; meetLastDraw = 0; meetTimer = bgInterval(meetTick, 900); meetTick(); }
+  await overlaysResume();
+  toast('The bar is free again — resuming', 'ok');
+}
 
 /* ================= STORAGE ================= */
 let stPath = '/ext';
@@ -2328,9 +2530,15 @@ async function wifiLoad(){
 }
 $('#btnWifiRefresh').onclick = wifiLoad;
 $('#btnWifiScan').onclick = async () => {
+  const st = await api('GET', '/api/wifi/status', { probe: true });
+  const state = st.ok ? st.data.state : 'unknown';
+  if (state === 'connected')
+    return toast('The radio can\'t scan while connected to Wi-Fi (device limitation). Disconnect above first — over USB (10.0.4.20) you stay in control.', 'err');
+  if (state === 'connecting')
+    toast('Wi-Fi is stuck in "connecting" — the radio is busy and the scan will likely time out. Disconnect above to free it, then scan again.', 'err');
   toast('Scanning…');
   const r = await api('GET', '/api/wifi/networks', { timeout: 30000 });
-  if (!r.ok) return toast(errText(r), 'err');
+  if (!r.ok) return toast(errText(r) + ' — device Wi-Fi state was "' + state + '". The radio only scans while cleanly disconnected: press Disconnect above, wait a few seconds, then scan again.', 'err');
   const tb = $('#wifiNets tbody'); tb.innerHTML = '';
   $('#wifiNets').style.display = '';
   (r.data.networks || []).sort((a,b) => b.rssi - a.rssi).forEach(n => {
@@ -2412,9 +2620,31 @@ function drawQr(text){
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++)
     if (m[y][x]) ctx.fillRect((x+quiet)*scale, (y+quiet)*scale, scale, scale);
 }
+let shPollTimer = null;
 $('#btnShPair').onclick = async () => {
-  const r = await api('POST', '/api/smart_home/pairing', { timeout: 30000 });
-  if (!r.ok) return toast(errText(r), 'err');
+  const btn = $('#btnShPair');
+  btn.disabled = true;
+  await overlaysPause(); /* the bar shows its own pairing screens — keep them visible */
+  $('#shPairStatus').textContent = 'opening the pairing window…';
+  let r = null;
+  const t0 = Date.now();
+  while (Date.now() - t0 < 45000){
+    r = await api('POST', '/api/smart_home/pairing', { timeout: 30000, probe: true });
+    if (r.ok || (r.status && r.status !== 503)) break;
+    $('#shPairStatus').textContent = 'Matter stack is starting up (HTTP 503) — retrying automatically…';
+    await new Promise(res => setTimeout(res, 2500));
+  }
+  btn.disabled = false;
+  if (!r || !r.ok){
+    let why = r ? errText(r) : 'no response';
+    if (r && (r.status === 503 || r.status === 0)){
+      const w = await api('GET', '/api/wifi/status', { probe: true });
+      if (w.ok && w.data.state !== 'connected')
+        why += ' — the Matter stack can\'t start while the bar\'s Wi-Fi is "' + w.data.state + '". Fix Wi-Fi first (Wi-Fi section: the radio must be connected — or cleanly idle — for Matter to bind), then retry pairing.';
+    }
+    $('#shPairStatus').textContent = 'could not open the window: ' + why;
+    return toast(why, 'err');
+  }
   const d = r.data;
   $('#shPairBox').style.display = '';
   $('#shManual').textContent = d.manual_code || '—';
@@ -2430,7 +2660,18 @@ $('#btnShPair').onclick = async () => {
     };
     shExpTimer = setInterval(tickExp, 1000); tickExp();
   }
-  toast('Pairing window open — scan the QR from your smart home app', 'ok');
+  $('#shPairStatus').textContent = 'window open — scan the QR with your Home app';
+  clearInterval(shPollTimer);
+  shPollTimer = setInterval(async () => {
+    const s = await api('GET', '/api/smart_home/pairing', { probe: true });
+    if (!s.ok) return;
+    const st = s.data.latest_pairing_status || {};
+    kvRender($('#kvSh'), {
+      'paired fabrics': s.data.fabric_count,
+      'last pairing': (st.value || '—') + (st.timestamp ? ' @ ' + new Date(st.timestamp*1000).toLocaleString() : ''),
+    });
+    if (st.value) $('#shPairStatus').textContent = 'device reports: ' + st.value + ' · fabrics: ' + s.data.fabric_count;
+  }, 3000);
 };
 $('#btnShErase').onclick = async () => {
   if (await confirmAction('Erase smart home links', 'Erase ALL smart home pairings (Matter fabrics)?\nA device restart is needed afterwards.')){
@@ -2450,7 +2691,7 @@ $('#btnSwApplyStartup').onclick = () => {
   if (!su) return toast('pick a startup behavior first', 'err');
   swSet($('#shSwState').dataset.state === '1', su);
 };
-sectionHooks.smarthome = { enter: shLoad, leave(){ clearInterval(shExpTimer); } };
+sectionHooks.smarthome = { enter: shLoad, leave(){ clearInterval(shExpTimer); clearInterval(shPollTimer); overlaysResume(); } };
 
 /* ================= ACCOUNT ================= */
 let accPinTimer = null;
@@ -2728,7 +2969,7 @@ $('#btnQmSend').onclick = () => quickMsg($('#qmText').value, rgba8($('#qmColor')
 $('#btnQmClear').onclick = () => act(api('DELETE', '/api/display/draw', { query: { application_name: QUICK_APP } }), 'Cleared');
 $('#qmText').addEventListener('keydown', e => { if (e.key === 'Enter') $('#btnQmSend').click(); });
 
-let meet = store.get('meeting', null), meetTimer = null, meetPhase = 0, meetErrShown = false, meetLastDraw = 0, meetNeedFull = true;
+let meet = store.get('meeting', null), meetTimer = null, meetPhase = 0, meetErrShown = false, meetLastDraw = 0, meetNeedFull = true, meetSkewSec = 0;
 /* Firmware reality (1.1.1): a running timer session — API-started OR started on the
    device itself (cards / physical control) — blocks ALL canvas draws at any priority,
    and device-started cards don't even appear in /api/busy/snapshot. So meeting mode
@@ -2746,6 +2987,14 @@ async function meetingStart(min){
   }
   meet = { until: Date.now() + min * 60000, label: meetLabelValue() }; store.set('meeting', meet);
   meetErrShown = false; meetLastDraw = 0; meetNeedFull = true;
+  /* the bar renders the countdown against ITS clock — measure the skew so
+     15 min reads 15:00 on the bar, not 15:00:0x */
+  meetSkewSec = 0;
+  const tr = await api('GET', '/api/time', { probe: true });
+  if (tr.ok && tr.data.timestamp){
+    const dev = Date.parse(tr.data.timestamp);
+    if (!isNaN(dev)) meetSkewSec = Math.round((dev - Date.now()) / 1000);
+  }
   if ($('#meetSmart').checked) api('POST', '/api/smart_home/switch', { json: { state: true }, probe: true });
   if (meetTimer) meetTimer.stop();
   meetTimer = bgInterval(meetTick, 900); meetTick();
@@ -2778,7 +3027,7 @@ async function meetTick(){
       tEl.width = 42; tEl.scroll_rate = 2400; tEl.scroll_start_delay = 600; tEl.scroll_repeat_delay = 900;
     }
     els = [bgEl, tEl,
-      { id: 'cd', type: 'countdown', timestamp: String(Math.floor(meet.until / 1000)), direction: 'time_left',
+      { id: 'cd', type: 'countdown', timestamp: String(Math.floor(meet.until / 1000) + meetSkewSec), direction: 'time_left',
         show_hours: 'when_non_zero', color: '#FFFFFFFF', x: 71, y: 8, align: 'mid_right', display: 'front', timeout: tmo }];
   }
   const p = { application_name: MEET_APP, priority: 95, elements: els };
@@ -2829,6 +3078,61 @@ $('#btnMeetExtend').onclick = () => {
   meet.until += 15 * 60000; store.set('meeting', meet);
   meetLastDraw = 0; meetNeedFull = true; meetTick();
   toast('+15 min', 'ok');
+};
+
+/* mini remote generator — standalone page with the device address baked in */
+$('#btnScRemote').onclick = () => {
+  const A = JSON.stringify(baseUrl());
+  const T = JSON.stringify($('#tokenInput').value.trim());
+  const html = [
+'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
+'<title>BarPilot Remote</title><style>',
+'body{margin:0;background:#0e0e12;color:#e8e8ee;font:16px system-ui;padding:14px}',
+'h1{font-size:18px;margin:2px 0 12px}h1 b{color:#ff8800}',
+'#g{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:460px}',
+'button{border:1px solid #2a2a33;border-radius:12px;background:#17171d;color:#e8e8ee;padding:18px 8px;font-size:16px;font-weight:700;cursor:pointer}',
+'button:active{background:#24242e}',
+'.red{color:#ff5b4d}.amber{color:#ffb340}.blue{color:#7aa7ff}.wide{grid-column:1/-1}',
+'#st{margin-top:12px;color:#9a9da6;font-size:13px;min-height:18px}',
+'</style></head><body><h1><b>Bar</b>Pilot remote</h1><div id="g">',
+'<button class="red" data-a="onair">\ud83d\udd34 ON AIR</button>',
+'<button class="amber" data-a="focus">\ud83c\udfa7 FOCUS</button>',
+'<button class="red" data-a="dnd">\u26d4 DO NOT DISTURB</button>',
+'<button data-a="clear">\u2705 CLEAR message</button>',
+'<button class="red" data-a="meet30">\u23f1 Meeting 30 min</button>',
+'<button class="red" data-a="meet60">\u23f1 Meeting 60 min</button>',
+'<button class="blue" data-a="nighton">\ud83c\udf19 Night (8 h)</button>',
+'<button data-a="nightoff">\u2600 Night off</button>',
+'<button class="wide" data-a="endbusy" style="color:#ff5b4d">\u25a0 END BUSY \u2014 clear the bar</button>',
+'</div><div id="st"></div><scr' + 'ipt>',
+'var A=' + A + ',T=' + T + ';',
+'function call(m,p,b){var h={};if(T)h["X-API-Token"]=T;if(b)h["Content-Type"]="application/json";',
+' return fetch(A+p,{method:m,headers:h,body:b?JSON.stringify(b):undefined}).then(function(r){',
+'  document.getElementById("st").textContent=m+" "+p+" \u2192 "+r.status;return r;},',
+'  function(e){document.getElementById("st").textContent="unreachable: "+e;throw e;});}',
+'function msg(t,c){return call("POST","/api/display/draw",{application_name:"busy_quick",priority:60,led_notification_color:c,',
+' elements:[{id:"msg",type:"text",text:t,font:"bold",color:c,x:36,y:8,align:"center",display:"front",timeout:0,',
+' width:72,scroll_rate:1500,scroll_start_delay:800,scroll_repeat_delay:1500}]});}',
+'function meet(mins){return call("POST","/api/display/draw",{application_name:"busy_meeting",priority:95,led_notification_color:"#FF3B30FF",',
+' elements:[{id:"a",type:"rectangle",x:0,y:0,width:72,height:16,fill:"solid",fill_colors:["#7A1010FF"],border_width:0,display:"front",timeout:mins*60},',
+' {id:"m",type:"text",text:"BUSY",font:"bold",color:"#FFFFFFFF",x:36,y:8,align:"center",display:"front",timeout:mins*60}]});}',
+'var acts={',
+' onair:function(){msg("ON AIR","#FF3B30FF")},focus:function(){msg("FOCUS","#FFB340FF")},dnd:function(){msg("DO NOT DISTURB","#FF3B30FF")},',
+' clear:function(){call("DELETE","/api/display/draw?application_name=busy_quick")},',
+' meet30:function(){meet(30)},meet60:function(){meet(60)},',
+' nighton:function(){call("POST","/api/display/draw",{application_name:"busy_night",priority:94,elements:[',
+'  {id:"a1",type:"rectangle",x:0,y:0,width:72,height:16,fill:"solid",fill_colors:["#000000FF"],border_width:0,display:"front",timeout:28860},',
+'  {id:"a2",type:"rectangle",x:0,y:0,width:80,height:80,fill:"solid",fill_colors:["#000000FF"],border_width:0,display:"back",timeout:28860}]})},',
+' nightoff:function(){call("DELETE","/api/display/draw?application_name=busy_night")},',
+' endbusy:function(){call("POST","/api/smart_home/switch",{state:false}).then(function(){',
+'  return call("PUT","/api/busy/snapshot",{snapshot:{type:"NOT_STARTED",busy_bar_settings:{theme:"busy",show_work_phase_only:false,trigger_smart_home:true}},snapshot_timestamp_ms:Date.now()});',
+' }).then(function(){return call("DELETE","/api/display/draw");})}',
+'};',
+'document.getElementById("g").addEventListener("click",function(e){var a=e.target.closest("button");if(a&&acts[a.dataset.a])acts[a.dataset.a]();});',
+'<\/script></body></html>'
+  ].join('\n');
+  downloadBlob(new Blob([html], { type: 'text/html' }), 'barpilot-remote.html');
+  toast('barpilot-remote.html exported for ' + baseUrl() + ' — open it on any device on your network', 'ok');
 };
 
 /* desktop shortcut generator */
@@ -6855,13 +7159,24 @@ function npUpdate(){
   } else if (animPlayTimer){
     $('#npText').textContent = (rotation.on ? '🔁 ' : '▶ ') + (animName || 'animation');
     chip.style.display = 'flex'; chip.dataset.kind = 'anim';
+  } else if (manualHold || tkTimer){
+    $('#npText').textContent = manualHold ? '🖐 overlays held' : '📰 ticker';
+    chip.style.display = 'flex'; chip.dataset.kind = manualHold ? 'hold' : 'ticker';
   } else chip.style.display = 'none';
   $('#npNext').style.display = chip.dataset.kind === 'anim' && rotation.on && chip.style.display !== 'none' ? '' : 'none';
 }
-$('#npChip').onclick = () => setSection($('#npChip').dataset.kind === 'meet' ? 'quick' : 'anims');
+$('#npChip').onclick = () => {
+  const k = $('#npChip').dataset.kind;
+  if (k === 'hold') return holdRelease();
+  setSection(k === 'meet' ? 'quick' : k === 'ticker' ? 'quick' : 'anims');
+};
 $('#npStop').onclick = e => {
   e.stopPropagation();
-  if ($('#npChip').dataset.kind === 'meet') meetingEnd(false); else animStopAll(false);
+  const k = $('#npChip').dataset.kind;
+  if (k === 'meet') meetingEnd(false);
+  else if (k === 'ticker') { tkStop(); toast('Ticker stopped', 'ok'); }
+  else if (k === 'hold') holdRelease();
+  else animStopAll(false);
 };
 
 /* ---- stamp gallery with categories ---- */
@@ -7396,7 +7711,7 @@ async function tkTick(){
     }, 350);
   }
 }
-function tkStart(){
+function tkStart(quiet){
   tkConfigSave();
   if (!tkItems().length && !$('#tkCrypto').checked) return toast('add some messages first', 'err');
   if (tkTimer) tkTimer.stop();
@@ -7404,13 +7719,15 @@ function tkStart(){
   tkTimer = bgInterval(tkTick, Number($('#tkEvery').value) * 1000);
   tkTick();
   $('#tkState').textContent = 'running'; $('#tkState').className = 'badge green';
-  toast('Ticker running', 'ok');
+  npUpdate();
+  if (!quiet) toast('Ticker running', 'ok');
 }
 async function tkStop(){
   if (tkTimer) tkTimer.stop();
   tkTimer = null;
   tkStopAnim();
   $('#tkState').textContent = 'off'; $('#tkState').className = 'badge gray';
+  npUpdate();
   await api('DELETE', '/api/display/draw', { query: { application_name: 'busy_ticker' }, probe: true });
 }
 let tkPickerBuilt = false;
@@ -7710,25 +8027,36 @@ function cmWindow(ms){
 const CM_HELPER_PY = `#!/usr/bin/env python3
 # BarPilot usage helper.
 # Always: computes rolling token totals from Claude Code's local transcripts.
-# Optionally: if YOU pass a Claude OAuth token (env BARPILOT_TOKEN, or a file
-# path as the first argument), it also fetches your OFFICIAL plan usage
-# percentages from Anthropic's usage endpoint. The token is only ever sent to
-# api.anthropic.com, read-only. This script never searches for credentials
-# on its own - you decide whether to provide one.
+# Plan percentages: uses your existing Claude Code sign-in (read-only, stays on
+# this machine) to fetch OFFICIAL 5-hour / weekly utilization from Anthropic's
+# usage endpoint - the same numbers Claude Code's /usage shows. Token discovery:
+#   1. BARPILOT_TOKEN env var            (explicit override)
+#   2. a file path as the first argument (raw token or .credentials.json)
+#   3. macOS Keychain "Claude Code-credentials" (via the security tool)
+#   4. ~/.claude/.credentials.json       (Windows / Linux)
+# The token is only ever sent read-only to api.anthropic.com.
 # Serves JSON on http://127.0.0.1:8765 for the BarPilot page. Ctrl-C stops it.
-import json, os, sys, time, glob, calendar, urllib.request
+import json, os, sys, time, glob, calendar, subprocess, urllib.request
 from http.server import HTTPServer, BaseHTTPRequestHandler
 CLAUDE = os.path.expanduser(os.path.join('~', '.claude', 'projects'))
 _cache = {'t': 0, 'data': None}
+def _from_json(raw):
+    try: return (json.loads(raw).get('claudeAiOauth') or {}).get('accessToken') or None
+    except ValueError: return raw.strip() or None
 def user_token():
     tok = os.environ.get('BARPILOT_TOKEN', '').strip()
-    if not tok and len(sys.argv) > 1:
-        try:
-            raw = open(sys.argv[1]).read().strip()
-            try: tok = (json.loads(raw).get('claudeAiOauth') or {}).get('accessToken') or ''
-            except ValueError: tok = raw
+    if tok: return tok
+    if len(sys.argv) > 1:
+        try: return _from_json(open(sys.argv[1]).read())
         except OSError: pass
-    return tok or None
+    if sys.platform == 'darwin':
+        try:
+            raw = subprocess.run(['security', 'find-generic-password', '-s', 'Claude Code-credentials', '-w'],
+                                 capture_output=True, text=True, timeout=15).stdout.strip()
+            if raw: return _from_json(raw)
+        except Exception: pass
+    try: return _from_json(open(os.path.expanduser(os.path.join('~', '.claude', '.credentials.json'))).read())
+    except OSError: return None
 def fetch_plan():
     tok = user_token()
     if not tok: return None
@@ -7775,7 +8103,7 @@ class H(BaseHTTPRequestHandler):
         self.wfile.write(d)
     def log_message(self, *a): pass
 print('BarPilot usage helper on http://127.0.0.1:8765 - leave this running; Ctrl-C stops it')
-print('official plan percentages: ' + ('ON (token provided)' if user_token() else 'no token provided - serving transcript totals only'))
+print('official plan percentages: ' + ('ON (using your Claude Code sign-in)' if user_token() else 'no Claude Code sign-in found - serving transcript totals only'))
 HTTPServer(('127.0.0.1', 8765), H).serve_forever()
 `;
 $('#btnCmHelper').onclick = () => downloadBlob(new Blob([CM_HELPER_PY], { type: 'text/x-python' }), 'barpilot-usage-helper.py');

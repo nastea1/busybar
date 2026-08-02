@@ -40,19 +40,56 @@ If your browser is picky about `file://` pages, serve the folder instead:
 | Timer | start/pause/resume/stop sessions (simple, infinite, interval), both timer profiles, raw snapshot JSON |
 | Draw | full canvas composer: text, rectangles, images, animations, countdowns; priority, LED blink, JSON mode; audio; asset upload |
 | Pixel Art | paint on a 72×16 or 80×80 grid, import & auto-fit images (animated GIFs become animation frames automatically on Chrome/Edge), **159 stamps in 8 categories**, a 5×7 pixel-font text stamper, ASCII-art import/export |
-| Animations | **92 built-in animations** with live-preview gallery — 64 full-bar scenes (space, aquarium, city, weather, cats, dogs, lizards, memes…) + 28 sprite loops. Play/stop, 2–8 fps, clock overlay, periodic clock breaks, **rotation playlists** with seamless switches. Worker-driven, so background tabs keep animating |
+| Animations | **92 built-in animations** with live-preview gallery — 64 full-bar scenes (space, aquarium, city, weather, cats, dogs, lizards, memes…) + 28 sprite loops. Play/stop, 2–8 fps, clock overlay, periodic clock breaks, **rotation playlists** with seamless switches and **skip controls** (buttons, mouse wheel on the now-playing chip, arrow keys). Worker-driven, so background tabs keep animating. **Physical-switch aware**: flip the bar's mode switch off OFF and overlays yield instantly; flip back and they resume |
 | Games | Snake and Pong played live on the bar with your keyboard (priority 70), **score shown on the bar itself** (snake: top-right apple count · pong: digits flanking the net), local preview canvas |
 | Claude | **Ask Claude** — questions from the app, answers scroll on the bar (claude-opus-5, your own API key). **Usage monitor** — gauges on the bar in your color (default Claude orange) from three sources: this app's own usage, **your Claude Pro/Max plan** (a tiny downloadable Python helper serves rolling 5-hour / weekly totals from Claude Code's local transcripts — and if you optionally hand it your Claude Code OAuth token, your official plan percentages; browsers can't call claude.ai cross-origin, hence the helper), or the Anthropic Admin API (org-wide) |
 | Scenes | save Draw payloads as named scenes, replay/export/import, daily scheduler |
 | Screen | live view of both displays, PNG snapshots, big-screen LED mirror, raw status WebSocket monitor |
-| Input | virtual remote (all 10 keys) + keyboard control |
+| Input | virtual remote (all 10 keys) + keyboard control — entering the section auto-pauses overlays so the bar's own menus are visible |
 | Storage | browse `/ext`, upload/download/rename/delete, mkdir, usage |
-| Settings / Time / Wi-Fi / BLE | name, brightness, volume, API access mode, clock sync, timezone picker, Wi-Fi scan/connect, BLE pairing |
-| Smart Home | Matter pairing with scannable QR (self-contained QR encoder) + manual code, emulated switch |
+| Settings / Time / Wi-Fi / BLE | name, brightness, volume, API access mode, clock sync (**automatic on connect** — a drifted bar clock skews device-rendered countdowns), timezone picker, Wi-Fi scan/connect with radio-state guidance, BLE pairing |
+| Smart Home | Matter pairing with scannable QR (self-contained QR encoder) + manual code — auto-retries the Matter stack's 503 warm-up, shows live commissioning status, diagnoses Wi-Fi-related blocks; emulated switch |
 | Account / Updater | cloud link with PIN, MQTT backend config, firmware check/install/upload with progress |
 | Console | raw request builder for every endpoint, request log, copy-as-curl |
 
 Destructive actions always ask for confirmation first.
+
+## Recent fixes (v1.13)
+
+- **The bar's physical mode switch now controls BarPilot.** Flip it anywhere off OFF and
+  overlays (animation, ticker, meeting banner) yield instantly so the bar's own cards and
+  menus are actually visible; flip back to OFF and everything resumes where it was. The
+  status WebSocket streams slider positions (enum confirmed against the official busy-lib
+  schema) — BarPilot listens while it has something on screen.
+- **🖐 manual hold** on the now-playing chip: one tap hands you the bar (menus and buttons
+  work), a second tap — or 5 minutes — resumes. It holds every open tab at once, and a
+  second BarPilot tab now warns you that two pages fight over one bar.
+- **Auto-yield watchdog**: when the bar's own UI takes the screen (menus, sessions, cards),
+  the firmware rejects draws — BarPilot notices the rejection storm, backs off, and quietly
+  probes until the screen frees up, then restores everything (including a full meeting redraw).
+- **Meeting countdowns read exactly right.** The bar renders countdowns against its own
+  clock, which drifts (8 s behind when discovered — "15 min" showed 15:00:05+). BarPilot now
+  measures the skew per meeting and auto-syncs the bar's clock once per page load.
+- **Matter pairing** auto-retries the stack's 503 warm-up, polls live commissioning status,
+  and says plainly when pairing is blocked by the bar's Wi-Fi state.
+- **Wi-Fi scanning** now explains itself: the radio can only scan while cleanly
+  disconnected — the button checks the radio state and guides instead of failing cryptically.
+- The usage helper now fetches **official Claude plan percentages** automatically from your
+  existing Claude Code sign-in (no key pasting); a **mini remote** page (big touch buttons,
+  phone-friendly) can be generated from Desktop shortcuts.
+
+## Known issues (pending)
+
+- **The bar's Wi-Fi stack can wedge** (observed on fw 1.1.1): stuck on "connecting" even from
+  a cold boot, `Command timed out` on scan/disconnect, and the Matter stack then answers 503
+  (it can't bind while the radio churns). One observed wedge survived forgetting the network
+  *and* multiple power cycles — investigation ongoing, upstream reports filed. There is no
+  reboot API, so recovery is physical.
+- Matter commissioning additionally requires the phone and the bar on the same network
+  segment (mDNS discovery — VLANs block it without a reflector).
+- The scroll wheel and up/down keys emit nothing observable to clients — only the mode
+  switch and OK/BACK/START buttons are streamed. BarPilot offers on-page skip controls
+  instead; a firmware feature request is filed.
 
 ## Straight off the bar
 
