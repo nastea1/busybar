@@ -193,11 +193,11 @@ canvas.screen{image-rendering:pixelated;display:block;background:#000}
 <body>
 
 <div id="topbar">
-  <div id="logo"><div class="led"></div><span><b>Bar</b>Pilot</span><span class="ver">v1.11</span></div>
+  <div id="logo"><div class="led"></div><span><b>Bar</b>Pilot</span><span class="ver">v1.12</span></div>
   <div class="tb-field">Device <input id="hostInput" placeholder="10.0.4.20" spellcheck="false"></div>
   <div class="tb-field">API key <input id="tokenInput" type="password" placeholder="(none)" style="width:100px" autocomplete="off"></div>
   <div id="connDot" title="connection"></div>
-  <div id="npChip"><span class="npdot"></span><span id="npText"></span><button id="npStop">■</button></div>
+  <div id="npChip"><span class="npdot"></span><span id="npText"></span><button id="npNext" title="next in rotation" style="display:none">⏭</button><button id="npStop">■</button></div>
   <div id="devSummary">
     <span id="sumName">—</span>
     <span>fw <b id="sumFw">—</b></span>
@@ -213,7 +213,7 @@ canvas.screen{image-rendering:pixelated;display:block;background:#000}
   <!-- ================= QUICK STATUS ================= -->
   <div class="section" id="sec-quick">
     <h2>Quick Status</h2>
-    <p class="sub">One-click statuses, meeting mode with flashing display, desktop shortcuts</p>
+    <p class="sub">Top to bottom: meetings → one-click statuses &amp; messages → ticker → schedules → night mode → shortcuts</p>
     <div id="meetActive">
       <div class="row" style="margin-bottom:4px"><span class="badge red">MEETING IN PROGRESS</span><span class="hint" id="meetUntil"></span></div>
       <div class="row"><span id="meetCountdown">--:--</span>
@@ -221,7 +221,7 @@ canvas.screen{image-rendering:pixelated;display:block;background:#000}
         <button id="btnMeetEnd" class="danger">End meeting</button></div>
     </div>
     <div class="card">
-      <h3>Meeting — flashing BUSY + countdown on the bar</h3>
+      <h3>🔴 Meeting — flashing banner + countdown</h3>
       <div class="chipRow" id="meetRow">
         <button class="meetBtn" data-min="15">15 min</button>
         <button class="meetBtn" data-min="30">30 min</button>
@@ -252,7 +252,7 @@ canvas.screen{image-rendering:pixelated;display:block;background:#000}
       </div>
     </div>
     <div class="card">
-      <h3>Status presets</h3>
+      <h3>🏷 Status presets</h3>
       <div class="chipRow">
         <div class="chip on-air" data-preset="ON AIR">🔴 ON AIR</div>
         <div class="chip focus" data-preset="FOCUS">🎧 FOCUS</div>
@@ -262,18 +262,75 @@ canvas.screen{image-rendering:pixelated;display:block;background:#000}
       </div>
     </div>
     <div class="card">
-      <h3>Custom message</h3>
+      <h3>✍ Custom message</h3>
       <div class="row">
         <input id="qmText" placeholder="type a message for the bar…" maxlength="120" style="flex:1;min-width:200px">
         <label class="f">color<input type="color" id="qmColor" value="#ffffff"></label>
         <label class="f">show for<select id="qmDur"><option value="60">1 min</option><option value="300" selected>5 min</option><option value="900">15 min</option><option value="3600">1 hour</option><option value="0">forever</option></select></label>
         <label class="chk"><input type="checkbox" id="qmLed" checked>blink LED</label>
         <button class="primary" id="btnQmSend">Send</button>
+        <button id="btnQmClear" title="take the current message / preset off the bar">Clear</button>
       </div>
       <div class="hint">Long messages scroll automatically. ASCII only (the bar's fonts are bitmap ASCII).</div>
     </div>
+        <div class="card">
+      <h3>📰 Ticker <span id="tkState" class="badge gray">off</span></h3>
+      <div class="row">
+        <label class="f" style="flex:1;min-width:220px">messages (one per line)
+        <textarea id="tkMsgs" rows="3" placeholder="WELCOME TO THE LAB&#10;COFFEE IS FRESH"></textarea></label>
+      </div>
+      <div class="row">
+        <label class="chk"><input type="checkbox" id="tkCrypto">include crypto prices</label>
+        <label class="f">symbols<input id="tkSyms" value="BTC,ETH" style="width:110px"></label>
+        <label class="f">rotate every<select id="tkEvery"><option value="12">12 s</option><option value="20" selected>20 s</option><option value="30">30 s</option><option value="60">60 s</option></select></label>
+        <button id="btnTkStart" class="primary">▶ Start ticker</button>
+        <button id="btnTkStop">■ Stop</button>
+      </div>
+      <div class="row">
+        <button id="btnTkPick" class="small">🙂 stamps &amp; animations…</button>
+        <span class="hint">syntax: start a line with <span class="mono">#ff8800</span> to color it; put <span class="mono">{stamp-name}</span> anywhere for icons — animated ones play while the message shows; icons appear on the bar where you type them (before or after the text)</span>
+      </div>
+      <div id="tkPickPanel" style="display:none;flex-wrap:wrap;gap:4px;margin-top:6px;max-height:200px;overflow-y:auto;padding:6px;border:1px solid #26262e;border-radius:8px"></div>
+      <div class="hint">Rotates your messages (and live prices from Coinbase) across the bar while this page is open. Runs under quick messages and meetings.</div>
+    </div>
     <div class="card">
-      <h3>Desktop shortcuts</h3>
+      <h3>📅 Weekly busy schedule <span class="hint">— auto-starts meeting mode while this page is open</span></h3>
+      <div id="wbList"></div>
+      <div class="row" style="margin-top:8px">
+        <span id="wbDays" class="row" style="margin:0;gap:4px"></span>
+        <label class="f">from<input id="wbFrom" type="time" value="09:00"></label>
+        <label class="f">to<input id="wbTo" type="time" value="10:00"></label>
+        <label class="f">banner<input id="wbLabel" value="IN A MEETING" style="width:130px"></label>
+        <button id="btnWbAdd">+ Add block</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>🌙 Night mode <span id="nnState" class="badge gray">off</span></h3>
+      <div class="row">
+        <label class="f">mode<select id="nnMode">
+          <option value="dim">dim display</option>
+          <option value="off">display off</option>
+          <option value="msg">away message only</option>
+          <option value="dimmsg" selected>dim + away message</option></select></label>
+        <label class="f">glow<input id="nnDim" type="number" min="1" max="50" value="12" style="width:60px"> %</label>
+        <label class="f">away message<input id="nnMsg" value="GOOD NIGHT" style="width:150px"></label>
+      </div>
+      <div class="row">
+        <label class="f">for<select id="nnDur">
+          <option value="30">30 min</option><option value="60">1 h</option><option value="120">2 h</option>
+          <option value="480" selected>8 h</option><option value="0">until I end it</option></select></label>
+        <button id="btnNnStart" class="primary">🌙 Start now</button>
+        <button id="btnNnEnd">☀ End now</button>
+      </div>
+      <div class="row">
+        <label class="chk"><input type="checkbox" id="nnSched">nightly schedule</label>
+        <label class="f">from<input id="nnFrom" type="time" value="22:00"></label>
+        <label class="f">to<input id="nnTo" type="time" value="07:00"></label>
+      </div>
+      <div class="hint">Night mode owns both displays while active: <b>display off</b> = black screens (LEDs off), <b>dim</b> = a faint clock at your glow level, <b>dim + away message</b> = a faint scrolling message. The big back screen keeps the device's own already-dim clock — the firmware draws it above canvas apps. (The brightness setting is accepted but visibly inert on fw 1.1.1, so BarPilot dims by owning the pixels instead.) The schedule and timed restore need this page open; everything expires on its own either way.</div>
+    </div>
+    <div class="card">
+      <h3>⚡ Desktop shortcuts</h3>
       <div class="row">
         <label class="f">action<select id="scAction">
           <option value="on">BUSY on (infinite)</option>
@@ -398,6 +455,7 @@ canvas.screen{image-rendering:pixelated;display:block;background:#000}
         </div>
         <div class="row">
           <button class="primary" id="btnDrawSend">Send to display</button>
+          <button id="btnDrawPy" title="Export this canvas as a ready-to-run Python script using the official busylib client (pinned 1.0.0)">⬇ busylib .py</button>
           <button id="btnDrawClearApp">Clear this app</button>
           <button id="btnDrawClearAll" class="danger">Clear all</button>
         </div>
@@ -519,8 +577,16 @@ canvas.screen{image-rendering:pixelated;display:block;background:#000}
           <option value="300000">5 min</option><option value="600000">10 min</option></select></label>
         <button id="btnRotSel">🔁 Rotate selected <span id="rotCount">(0)</span></button>
         <button id="btnRotAll">🔁 Rotate all</button>
+        <button id="btnRotPrev" class="small" title="previous in rotation">⏮</button>
+        <button id="btnRotNext" class="small" title="skip to the next animation now">⏭</button>
         <button id="btnRotClear" class="small">clear picks</button>
-        <span class="hint">use the ＋ button on gallery cards to build your playlist</span>
+        <span class="hint">use the ＋ button on gallery cards to build your playlist · while rotating: mouse-wheel on the now-playing chip (top bar) or ←/→ here skips</span>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <label class="f">weather for clock card<input id="wxLoc" placeholder="city or ZIP" style="width:140px"></label>
+        <button id="btnWxSet" class="small">Set</button>
+        <label class="f">units<select id="wxUnits"><option value="fahrenheit">°F</option><option value="celsius">°C</option></select></label>
+        <span class="hint" id="wxStatus">no location set — clock card shows time + date only</span>
       </div>
       <div class="row" style="margin-top:8px"><span id="animStatus">idle</span></div>
     </div>
@@ -873,10 +939,99 @@ canvas.screen{image-rendering:pixelated;display:block;background:#000}
     </div>
   </div>
 
+  <!-- ================= GAMES ================= -->
+  <div class="section" id="sec-games">
+    <h2>Games</h2>
+    <p class="sub">Played live on the bar with your keyboard — local preview below mirrors it</p>
+    <div class="card">
+      <div class="row">
+        <button id="btnGameSnake" class="primary">Snake</button>
+        <button id="btnGamePong" class="primary">Pong</button>
+        <button id="btnGameStop" class="danger">■ Stop</button>
+        <span id="gameScore" class="mono" style="font-size:22px;font-weight:800"></span>
+      </div>
+      <div class="screenBox" style="margin-top:8px"><canvas id="gameCv" width="72" height="16" class="screen" style="width:432px;max-width:100%"></canvas></div>
+      <div class="hint" style="margin-top:8px">Snake: arrow keys steer, eat the red dots, don't bite yourself (walls wrap). Pong: ↑/↓ move your paddle (left side), first to 5 wins. Space restarts. Games draw at priority 70 — over animations and tickers, under meetings.</div>
+    </div>
+  </div>
+
+  <!-- ================= ASK CLAUDE ================= -->
+  <div class="section" id="sec-claude">
+    <h2>Ask Claude</h2>
+    <p class="sub">Answers appear here and scroll across the bar — model: claude-opus-5</p>
+    <div class="card">
+      <div class="row">
+        <label class="f">Anthropic API key<input id="ckKey" type="password" placeholder="sk-ant-…" style="width:230px" autocomplete="off"></label>
+        <label class="chk"><input type="checkbox" id="ckToBar" checked>scroll answer on the bar</label>
+        <label class="chk"><input type="checkbox" id="ckLed">blink LED</label>
+      </div>
+      <div class="hint">The key stays in this browser (localStorage) and is sent only to api.anthropic.com. Create one at console.anthropic.com. Answers are kept short so they read well on the ticker.</div>
+    </div>
+    <div class="card">
+      <div class="row">
+        <input id="ckQ" placeholder="ask anything…" style="flex:1;min-width:220px">
+        <button id="btnCkAsk" class="primary">Ask</button>
+      </div>
+      <div id="ckA" style="white-space:pre-wrap;font-size:13.5px;margin-top:10px"></div>
+      <div class="hint" id="ckMeta" style="margin-top:6px"></div>
+    </div>
+    <div class="card">
+      <h3>Usage monitor on the bar <span id="cmState" class="badge gray">off</span></h3>
+      <div class="row">
+        <label class="f">data source<select id="cmSource">
+          <option value="local">this app's Claude usage</option>
+          <option value="plan">Claude Code on this computer (plan usage)</option>
+          <option value="admin">Anthropic Admin API (org-wide)</option></select></label>
+        <input id="cmAdminKey" type="password" placeholder="sk-ant-admin…" style="width:200px;display:none" autocomplete="off">
+        <button id="btnCmHelper" class="small" style="display:none">⬇ usage helper</button>
+      </div>
+      <div class="row">
+        <label class="f">top row<select id="cmStat1">
+          <option value="session">session tokens (5 h)</option>
+          <option value="week">weekly tokens</option>
+          <option value="cost">weekly cost</option>
+          <option value="reqs">requests today</option></select></label>
+        <label class="f">bottom row<select id="cmStat2">
+          <option value="week">weekly tokens</option>
+          <option value="session">session tokens (5 h)</option>
+          <option value="cost">weekly cost</option>
+          <option value="reqs">requests today</option>
+          <option value="none">(none)</option></select></label>
+        <label class="f">color<input type="color" id="cmColor" value="#D97757"></label>
+      </div>
+      <div class="row">
+        <label class="f">session budget (tokens)<input id="cmBudS" type="number" value="500000" style="width:100px"></label>
+        <label class="f">weekly budget (tokens)<input id="cmBudW" type="number" value="5000000" style="width:100px"></label>
+        <label class="f">weekly budget ($)<input id="cmBudC" type="number" value="25" style="width:70px"></label>
+      </div>
+      <div class="row">
+        <button id="btnCmShow" class="primary">Show on bar</button>
+        <label class="chk"><input type="checkbox" id="cmAmbient">ambient — refresh every minute</label>
+      </div>
+      <div class="hint">Gauges fill against your budgets, in your color (default Claude orange). Sources: <b>this app</b> = questions asked here · <b>plan usage</b> = your Claude Code activity on this computer (Pro/Max plans) — download the helper, run it once (<span class="mono">python3 barpilot-usage-helper.py</span> on Mac, <span class="mono">py barpilot-usage-helper.py</span> on Windows) and leave it open; it serves rolling token totals computed from Claude Code's local transcripts. A browser page cannot log into claude.ai directly (Anthropic blocks cross-origin calls), which is why this tiny helper exists. Optional: hand the helper your Claude Code OAuth token and it will instead show your OFFICIAL plan percentages (the same 5-hour / weekly numbers Claude Code's /usage shows) — Mac: <span class="mono">BARPILOT_TOKEN=$(security find-generic-password -s "Claude Code-credentials" -w | python3 -c "import json,sys;print(json.load(sys.stdin)['claudeAiOauth']['accessToken'])") python3 barpilot-usage-helper.py</span> · Windows: <span class="mono">py barpilot-usage-helper.py %USERPROFILE%\\.claude\\.credentials.json</span>. The token stays on your machine and is only sent read-only to api.anthropic.com — your choice. · <b>Admin API</b> = org-wide API usage (admin key; browser access may be blocked by Anthropic).</div>
+    </div>
+    <div class="card">
+      <h3>Usage <button id="btnCkReset" class="small" style="float:right">reset</button></h3>
+      <div class="kv" id="kvCk"></div>
+      <div class="hint" style="margin-top:6px">Totals for questions asked from this browser, priced at claude-opus-5 rates ($5 in / $25 out per million tokens).</div>
+    </div>
+  </div>
+
   <!-- ================= CONSOLE ================= -->
   <div class="section" id="sec-console">
     <h2>API Console</h2>
     <p class="sub">Raw access to every endpoint + a log of everything this app has sent</p>
+    <div class="card">
+      <h3>🐍 Libraries — go further than this page</h3>
+      <div class="hint" style="line-height:1.7">
+        BarPilot is deliberately ONE dependency-free file — nothing to supply-chain-attack, nothing to update. When you outgrow it, the official clients are the right tool; pin EXACT versions and verify checksums:<br><br>
+        <b>Python</b> — <span class="mono">busylib 1.0.0</span> (<a href="https://pypi.org/project/busylib/" target="_blank" rel="noopener">PyPI</a> · <a href="https://busylib.readthedocs.io" target="_blank" rel="noopener">docs</a>): sync/async clients, pydantic element models, WebSocket state stream.<br>
+        <span class="mono" style="user-select:all">printf 'busylib==1.0.0 --hash=sha256:7f7a4079e028d9f6280f859ec155cb724f049bf473abf14303b26b539dbb312c --hash=sha256:b0a91f7f66015a9f7f91dc180203c28056e7b354cc7b44b3598840b8b0b07a2b\n' > requirements.txt &amp;&amp; pip install --require-hashes -r requirements.txt</span><br><br>
+        <b>JS / TS</b> — <span class="mono">@busy-app/busy-lib 0.17.0</span> (<a href="https://www.npmjs.com/package/@busy-app/busy-lib" target="_blank" rel="noopener">npm</a>): typed openapi-fetch client, WebSocket state stream, WebGL2 screen renderer; ESM build runs in browsers too.<br>
+        <span class="mono" style="user-select:all">npm install --save-exact @busy-app/busy-lib@0.17.0</span> — the lockfile should record integrity <span class="mono">sha512-N8x54N0sgrxKa0YSnA7BTBB4Hg0EXBH+TBtRgoHXJJTP+88QUw+nLwVaJL2PYRWIVxZZneKKmif+21twjskAOQ==</span>.<br><br>
+        The Draw composer can export your canvas as a ready-to-run pinned busylib script (⬇ busylib .py). BarPilot itself never loads these libraries at runtime — importing remote code would undo its zero-dependency security posture.
+      </div>
+    </div>
     <div class="card">
       <div class="row">
         <select id="cEndpoint" style="max-width:420px"><option value="">— pick an endpoint —</option></select>
@@ -1403,7 +1558,7 @@ async function pollTop(){
 /* ---------------- navigation ---------------- */
 const NAV = [
   ['STATUS', [['quick','⚡','Quick Status'], ['dash','▦','Dashboard'], ['busy','⏱','Timer']]],
-  ['CREATE', [['draw','✏','Draw'], ['pixel','▩','Pixel Art'], ['anims','▶','Animations'], ['scenes','🎬','Scenes']]],
+  ['CREATE', [['draw','✏','Draw'], ['pixel','▩','Pixel Art'], ['anims','▶','Animations'], ['scenes','🎬','Scenes'], ['games','🕹','Games'], ['claude','✳','Ask Claude']]],
   ['DEVICE', [['screen','▣','Screen'], ['input','🎛','Input'], ['storage','📁','Storage']]],
   ['SETUP', [['settings','⚙','Settings'], ['time','🕐','Time'], ['wifi','📶','Wi-Fi'], ['ble','🅑','Bluetooth'],
              ['smarthome','⌂','Smart Home'], ['account','☁','Account'], ['updater','⬆','Updater']]],
@@ -2518,6 +2673,29 @@ function renderReqLog(){
 }
 $('#btnLogClear').onclick = () => { reqLog.length = 0; renderReqLog(); };
 
+/* ---- export the Draw canvas as a pinned busylib script ---- */
+$('#btnDrawPy').onclick = () => {
+  const payload = { application_name: 'barpilot_export', priority: 60, elements: drawEls };
+  const addr = baseUrl().replace(/^https?:\/\//, '');
+  const py = [
+    '#!/usr/bin/env python3',
+    '# Exported from BarPilot — draws your composed canvas via the official busylib client.',
+    '# Pinned install (hash-verified):',
+    "#   printf 'busylib==1.0.0 --hash=sha256:7f7a4079e028d9f6280f859ec155cb724f049bf473abf14303b26b539dbb312c --hash=sha256:b0a91f7f66015a9f7f91dc180203c28056e7b354cc7b44b3598840b8b0b07a2b' > requirements.txt",
+    '#   pip install --require-hashes -r requirements.txt',
+    '# Docs: https://busylib.readthedocs.io',
+    'from busylib import BusyBar, types',
+    '',
+    'PAYLOAD = ' + JSON.stringify(payload, null, 2),
+    '',
+    'bb = BusyBar("' + addr + '")',
+    'resp = bb.display_draw(types.DisplayElements.model_validate(PAYLOAD))',
+    'print("draw:", resp.result)',
+  ].join('\n');
+  downloadBlob(new Blob([py], { type: 'text/x-python' }), 'barpilot-draw.py');
+  toast('barpilot-draw.py exported — pinned to busylib 1.0.0', 'ok');
+};
+
 /* ================= QUICK STATUS + MEETING MODE ================= */
 const QUICK_APP = 'busy_quick', MEET_APP = 'busy_meeting';
 const BAR_DEF = { theme: 'busy', show_work_phase_only: false, trigger_smart_home: true };
@@ -2547,6 +2725,7 @@ $$('#sec-quick .chip').forEach(ch => ch.onclick = () => {
   quickMsg(p, colors[p] || '#FFFFFFFF', 0, true);
 });
 $('#btnQmSend').onclick = () => quickMsg($('#qmText').value, rgba8($('#qmColor')), Number($('#qmDur').value), $('#qmLed').checked);
+$('#btnQmClear').onclick = () => act(api('DELETE', '/api/display/draw', { query: { application_name: QUICK_APP } }), 'Cleared');
 $('#qmText').addEventListener('keydown', e => { if (e.key === 'Enter') $('#btnQmSend').click(); });
 
 let meet = store.get('meeting', null), meetTimer = null, meetPhase = 0, meetErrShown = false, meetLastDraw = 0, meetNeedFull = true;
@@ -2697,7 +2876,16 @@ $('#meetLabel').onchange = () => {
 $('#meetLabelCustom').oninput = () => {
   if (meet){ meet.label = meetLabelValue(); store.set('meeting', meet); meetLastDraw = 0; meetNeedFull = true; }
 };
-sectionHooks.quick = { enter(){ if (meet) meetTick(); } };
+sectionHooks.quick = { enter(){
+  if (meet) meetTick();
+  wbDaysInit(); wbRender(); tkBuildPicker();
+  const nc = store.get('nightCfg', null);
+  if (nc){ $('#nnMode').value = nc.mode || 'dimmsg'; $('#nnDim').value = nc.dim || 5; $('#nnMsg').value = nc.msg || 'GOOD NIGHT';
+    $('#nnSched').checked = !!nc.sched; $('#nnFrom').value = nc.from || '22:00'; $('#nnTo').value = nc.to || '07:00'; }
+  nnBadge();
+  const tc = store.get('ticker', null);
+  if (tc && !$('#tkMsgs').value){ $('#tkMsgs').value = tc.msgs || ''; $('#tkCrypto').checked = !!tc.crypto; $('#tkSyms').value = tc.syms || 'BTC,ETH'; $('#tkEvery').value = tc.every || '20'; }
+} };
 
 /* ================= PIXEL ART ================= */
 const px = { w: 72, h: 16, data: null, tool: 'pen', undo: [] };
@@ -2745,9 +2933,50 @@ $('#pxPen').onclick = () => { px.tool = 'pen'; $('#pxPen').classList.add('sel');
 $('#pxEraser').onclick = () => { px.tool = 'eraser'; $('#pxEraser').classList.add('sel'); $('#pxPen').classList.remove('sel'); };
 $('#pxUndo').onclick = () => { const u = px.undo.pop(); if (u){ px.data = u; pxRender(); } };
 $('#pxClear').onclick = () => { pxSnapshot(); for (let i = 0; i < px.data.length; i += 4){ px.data[i] = px.data[i+1] = px.data[i+2] = 0; } pxRender(); };
-$('#pxImport').onclick = () => {
+async function gifToFrames(file){
+  /* Chrome/Edge: native GIF decode via ImageDecoder */
+  const dec = new ImageDecoder({ data: await file.arrayBuffer(), type: 'image/gif' });
+  await dec.tracks.ready;
+  const total = dec.tracks.selectedTrack.frameCount;
+  const take = Math.min(24, total);
+  const out = [];
+  const fit = $('#pxFit').value;
+  for (let i = 0; i < take; i++){
+    const { image } = await dec.decode({ frameIndex: Math.floor(i * total / take) });
+    const t = document.createElement('canvas'); t.width = px.w; t.height = px.h;
+    const ctx = t.getContext('2d');
+    let dx = 0, dy = 0, dw = px.w, dh = px.h;
+    if (fit !== 'stretch'){
+      const s = fit === 'contain' ? Math.min(px.w / image.displayWidth, px.h / image.displayHeight)
+                                  : Math.max(px.w / image.displayWidth, px.h / image.displayHeight);
+      dw = image.displayWidth * s; dh = image.displayHeight * s; dx = (px.w - dw) / 2; dy = (px.h - dh) / 2;
+    }
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, px.w, px.h);
+    ctx.drawImage(image, dx, dy, dw, dh);
+    image.close();
+    const d = ctx.getImageData(0, 0, px.w, px.h).data;
+    for (let k = 3; k < d.length; k += 4) d[k] = 255;
+    out.push(new Uint8ClampedArray(d));
+  }
+  dec.close();
+  return out;
+}
+$('#pxImport').onclick = async () => {
   const f = $('#pxFile').files[0];
   if (!f) return toast('choose an image first', 'err');
+  if (!px.data) pxReset();
+  if (f.type === 'image/gif' && typeof ImageDecoder !== 'undefined'){
+    try {
+      const fr = await gifToFrames(f);
+      if (fr.length > 1){
+        frames = fr; frameSel = 0; animName = f.name.replace(/\.gif$/i, '');
+        px.data = frames[0].slice(); pxRender(); framesRender();
+        toast('GIF → ' + fr.length + ' frames — play it from Animations', 'ok');
+        return;
+      }
+      if (fr.length === 1){ pxSnapshot(); px.data = fr[0]; pxRender(); return toast('GIF had one frame — imported as image', 'ok'); }
+    } catch(e){ toast('GIF decode failed (' + e.message + ') — importing first frame', 'err'); }
+  }
   const img = new Image();
   img.onload = () => {
     pxSnapshot();
@@ -2932,7 +3161,7 @@ function bgInterval(fn, ms){
 }
 /* ---- frame animator ---- */
 let frames = [], frameSel = -1, animPrevTimer = null, animPlayTimer = null, animErrShown = false;
-let animName = '', animFrameNo = 0, animBreakUntil = 0, animLastBreak = 0, animSlot = 'b', animClockDrawn = 0;
+let animName = '', animFrameNo = 0, animBreakUntil = 0, animLastBreak = 0, animSlot = 'b', animClockDrawn = 0, animWxIconOk = false;
 /* extra packs are spliced in at build time (authored + visually QA'd by sprite agents) */
 const STAMP_PACKS_EXTRA = /* 132 stamps in 6 packs — authored + visually QA’d by sprite agents */{"animals":{"cat":[".O..........O.",".OO........OO.",".OOO......OOO.","OOOOOOOOOOOOOO","OOOOOOOOOOOOOO","OOGGOOOOOOGGOO","OOGGOOOOOOGGOO","OOOOOOOOOOOOOO","OOOOOPPPPOOOOO","OOOOOOPPOOOOOO",".OOOOOOOOOOOO.","..OOOOOOOOOO.."],"dog":["..OOOOOOOOOO..",".OOOOOOOOOOOO.","KKOOOOOOOOOOKK","KKOOOOOOOOOOKK","KKOKKOOOOKKOKK","KKOOOOOOOOOOKK","KKOOWWWWWWOOKK","KKOOWWKKWWOOKK",".OOOWWWWWWOOO.","..OOWWWWWWOO..","...OOWRRWOO...","....OOOOOO...."],"bird":[".......BBBB..","......BBBBBB.","......BBWBBOO","......BBBBBOO","B....BBBBBBB.","BB..BBBBBBBB.","BBBBBBBBBBB..",".BBBBBBBBB...","..BBBBBBB....","....O..O.....","....O..O....."],"fish":["....CCCCC....C","..CCCCCCCCC.CC",".CCKKCCCCCCCCC","CCCKKCCCCCCCCC",".CCCCCCCCCCCCC","..CCCCCCCCC.CC","....CCCCC....C"],"frog":[".GG......GG.","GWWG....GWWG","GWKG....GKWG","GGGGGGGGGGGG","GGGGGGGGGGGG","GGGGGGGGGGGG","GGKKKKKKKKGG","GGGGGGGGGGGG",".GGGGGGGGGG.",".GG......GG."],"butterfly":["..K.........K..","...K..KKK..K...",".MMMMMMKMMMMMM.","MMPPMMMKMMMPPMM","MMMMMMMKMMMMMMM",".MMMMM.K.MMMMM.","...MMM.K.MMM...",".MMMMMMKMMMMMM.",".MMPMMMKMMMPMM.","..MMMMMKMMMMM..","...MMM.K.MMM..."],"bee":["....WW..WW....","...WWW..WWW...","....WW..WW....","..YYKKYYKKYY..",".YKYKKYYKKYYY.",".YYYKKYYKKYYYK","..YYKKYYKKYY.."],"owl":[".KK......KK.",".KKKKKKKKKK.","KKKKKKKKKKKK","KYYYKKKKYYYK","KYKYKKKKYKYK","KYYYKOOKYYYK","KKKKKOOKKKKK","KKKKKKKKKKKK",".KKKKKKKKKK.",".KKKKKKKKKK.","..KKKKKKKK..","..OO....OO.."],"penguin":["..KKKKKK..",".KKKKKKKK.",".KWKKKKWK.",".KKKOOKKK.","KKKWWWWKKK","KKWWWWWWKK","KKWWWWWWKK","KKWWWWWWKK","KKWWWWWWKK",".KWWWWWWK.",".KKWWWWKK.","..OO..OO.."],"rabbit":[".WW......WW.",".WPW....WPW.",".WPW....WPW.",".WPW....WPW.",".WW......WW.",".WWWWWWWWWW.","WWWWWWWWWWWW","WWKWWWWWWKWW","WWWWWPPWWWWW","WWWWWWWWWWWW",".WWWWWWWWWW.","..WWWWWWWW.."],"fox":["OO........OO","OOO......OOO","OOOO....OOOO","OOOOOOOOOOOO","OOKOOOOOOKOO","WOOOOOOOOOOW","WWOOOOOOOOWW","WWWOOOOOOWWW",".WWWOOOOWWW.","..WWWKKWWW..","...WWWWWW...","....WWWW...."],"snail":["............G.G.","....OOOOOO..GGG.","..OOOOOOOOOO.GG.",".OOOKKKKKKOOOGG.",".OOKKOOOOKKOOGG.",".OOKKOKKOKKOOGG.",".OOOKKKKKKOOOGG.","..OOOOOOOOOO.GG.","...OOOOOOOO..GG.","GGGGGGGGGGGGGGG.",".GGGGGGGGGGGGG.."],"crab":[".RR........RR.","RRRR......RRRR","RR.RR....RR.RR","..RR......RR..","..RRRRRRRRRR..",".RRWKRRRRKWRR.",".RRRRRRRRRRRR.","..RRRRRRRRRR..","..R..R..R..R..",".R..R....R..R."],"octopus":["..MMMMMMMM..",".MMMMMMMMMM.","MMMMMMMMMMMM","MMWWMMMMWWMM","MMWKMMMMKWMM","MMMMMMMMMMMM","MMMMMMMMMMMM","MM.MM..MM.MM","MM.MM..MM.MM","MM.MM..MM.MM",".M..M...M..M"],"snake":["..GGGGGG......",".GGGGGGGG.....","RRGWWGGGGG....",".GGGGG..GGG...","........GGG...","....GGGGGGG...","...GGGGGGG....","...GGG........","...GGGGGGGGG..",".....GGGGGGGG.","...........GG."],"mouse":[".....KKKK.......","....KPPKKK......","....KPPKKK......","...KKKKKKKKK....","..KKKKKKKKKKKK.P",".KKWKKKKKKKKKKKP","PKKKKKKKKKKKKKPP",".KKKKKKKKKKKKK..","...KK....KK....."],"bat":["......M....M......","......MM..MM......","M.....MMMMMM.....M","MM...MMWMMWMM...MM","MMMMMMMMMMMMMMMMMM","MMMMMMMMMMMMMMMMMM","MMM..MMMMMMMM..MMM","MM....MMMMMM....MM","M......MMMM......M","........MM........"],"turtle":["....GGGGGGG......","..GGGGGGGGGGG....",".GGYYGGYYGGYYG...",".GGGGGGGGGGGGG...",".GGYYGGYYGGYYGGWG","GGGGGGGGGGGGGGGGG","..GG...GG..GG....","..GG...GG..GG...."],"ladybug":["....KKKK....","...KWKKWK...","..RRRKKRRR..",".RRRRKKRRRR.","RRKKRKKRKKRR","RRKKRKKRKKRR","RRRRRKKRRRRR",".RKKRKKRKKR.","..RRRKKRRR..","...RRKKRR..."],"whale":["..W..W............","..W..W............","...WW.............","...BBBBBBBBB......","..BBBBBBBBBBB..B.B",".BBBBBBBBBBBBB.BBB","BBWBBBBBBBBBBBBBB.","BBBBBBBBBBBBBBB...",".BBBBBBBBBBBB.....","..BBBBBBBBB......."],"duck":[".....YYYYY......","....YYYYYYY.....","....YKYYYYY.....","..OOYYYYYYY.....",".OOOYYYYYYY.....","....YYYYYY..YY..","...YYYYYYYYYYY..","...YYYYYYYYYY...","....YYYYYYYY....","BBBBBBBBBBBBBBBB"],"spider":[".......W.......",".......W.......","K...K..W..K...K",".K..K.KKK.K..K.",".K.KKKKKKKKK.K.","..KKKRKKKRKKK..",".K.KKKKKKKKK.K.","K...KKKKKKK...K",".....KKKKK....."]},"faces":{"happy":["....YYYYY....","..YYYYYYYYY..",".YYYYYYYYYYY.",".YY..YYY..YY.","YYY..YYY..YYY","YYYYYYYYYYYYY","YYYYYYYYYYYYY","YY.YYYYYYY.YY","YYY.......YYY",".YYYYYYYYYYY.",".YYYYYYYYYYY.","..YYYYYYYYY..","....YYYYY...."],"sad":["....YYYYY....","..YYYYYYYYY..",".YYYYYYYYYYY.",".YY..YYY..YY.","YYY..YYY..YYY","YYYYYYYYYYYYY","YYYYYYYYYYYYY","YYY.......YYY","YY.YYYYYYY.YY",".YYYYYYYYYYY.",".YYYYYYYYYYY.","..YYYYYYYYY..","....YYYYY...."],"wink":["....YYYYY....","..YYYYYYYYY..",".YYYYYYYYYYY.",".YY..YYYYYYY.","YYY..YYY...YY","YYYYYYYYYYYYY","YYYYYYYYYYYYY","YY.YYYYYYY.YY","YYY.......YYY",".YYYYYYYYYYY.",".YYYYYYYYYYY.","..YYYYYYYYY..","....YYYYY...."],"laughing-tears":["....YYYYY....","..YYYYYYYYY..",".YYYYYYYYYYY.",".YY.YYYYY.YY.","YY.Y.YYY.Y.YY","YYBYYYYYYYBYY","YBYWWWWWWWYBY","YYY.......YYY","YYY.......YYY",".YYY.....YYY.",".YYYYYYYYYYY.","..YYYYYYYYY..","....YYYYY...."],"angry":["....RRRRR....","..RRRRRRRRR..",".RRRRRRRRRRR.",".R.RRRRRRR.R.","RRR..RRR..RRR","RRRRRRRRRRRRR","RRRRRRRRRRRRR","RRR.......RRR","RR.RRRRRRR.RR",".RRRRRRRRRRR.",".RRRRRRRRRRR.","..RRRRRRRRR..","....RRRRR...."],"cool-shades":["....YYYYY....","..YYYYYYYYY..",".YYYYYYYYYYY.","KKKKKKKKKKKKK","YKKKKYYYKKKKY","YYKKKYYYKKKYY","YYYYYYYYYYYYY","YY.YYYYYYY.YY","YYY.......YYY",".YYYYYYYYYYY.",".YYYYYYYYYYY.","..YYYYYYYYY..","....YYYYY...."],"sleeping-zzz":["....YYYYY.....CCCC","..YYYYYYYYY.....C.",".YYYYYYYYYYY...C..",".YYYYYYYYYYY..CCCC","YY...YYY...YY.....","YYYYYYYYYYYYY.....","YYYYYYYYYYYYY..CCC","YYYYYYYYYYYYY...C.","YYYYY..YYYYYY..CCC",".YYYYYYYYYYY......",".YYYYYYYYYYY......","..YYYYYYYYY.......","....YYYYY........."],"surprised":["....YYYYY....","..YYYYYYYYY..",".YYYYYYYYYYY.",".YY..YYY..YY.","YYY..YYY..YYY","YYYYYYYYYYYYY","YYYYYYYYYYYYY","YYYYY...YYYYY","YYYYY...YYYYY",".YYYY...YYYY.",".YYYYYYYYYYY.","..YYYYYYYYY..","....YYYYY...."],"heart-eyes":["....YYYYY....","..YYYYYYYYY..",".RR.RRYRR.RR.",".RRRRRYRRRRR.","Y.RRR.Y.RRR.Y","Y..R..Y..R..Y","YYYYYYYYYYYYY","YY.YYYYYYY.YY","YYY.......YYY",".YYYYYYYYYYY.",".YYYYYYYYYYY.","..YYYYYYYYY..","....YYYYY...."],"crying":["....YYYYY....","..YYYYYYYYY..",".YYYYYYYYYYY.",".YY..YYY..YY.","YYY..YYY..YYY","YYYBYYYYYBYYY","YYYBYYYYYBYYY","YYYBYYYYYBYYY","YYYBYYYYYBYYY",".YYYY...YYYY.",".YYY.YYY.YYY.","..YYYYYYYYY..","....YYYYY...."],"thinking":["....YYYYY....","..YYYYYYYYY..",".YYYYYYYYYYY.",".YYYYYYY..YY.","YYY..YYY..YYY","YYY..YYYYYYYY","YYYYYYYYYYYYY","YYYYYYYYYYYYY","YYY....YYYYYY",".YYYYYYYYYYY.",".KKKKKYYYYYY.","..KKKKKYYYY..","....YYYYY...."],"sick-green":["....GGGGG....","..GGGGGGGGG..",".GGGGGGGGGGG.",".G.G.GGG.G.G.","GGG.GGGGG.GGG","GG.G.GGG.G.GG","GGGGGGGGGGGGG","GGGGGGGGGGGGG","GGG.G.G.G.GGG",".GGG.G.G.GGG.",".GGGGGGGGGGG.","..GGGGGGGGG..","....GGGGG...."],"party-hat":[".....WWW.....",".....MMM.....","....MMMMM....","....RRRRR....","...MMMMMMM...","....YYYYY....","..YYYYYYYYY..",".YY..YYY..YY.","YYY..YYY..YYY","YYYYYYYYYYYYY","YYYYYYYYYYYYY","YY.YYYYYYY.YY","YYY.......YYY",".YYYYYYYYYYY.","..YYYYYYYYY..","....YYYYY...."],"robot-face":[".....YY.....",".....KK.....","KKKKKKKKKKKK","KKKKKKKKKKKK","KK.CC..CC.KK","KK.CC..CC.KK","KKKKKKKKKKKK","KKKKKKKKKKKK","KK..K..K..KK","KK..K..K..KK","KKKKKKKKKKKK","KKKKKKKKKKKK"],"alien-face":["...GGGGGG...",".GGGGGGGGGG.","GGGGGGGGGGGG","G...GGGG...G","GG...GG...GG","GGG..GG..GGG",".GGGGGGGGGG.",".GGGGGGGGGG.","..GGGGGGGG..","...GG..GG...","....GGGG....",".....GG....."],"devil":[".MM.......MM.","..MM.....MM..","..MMMMMMMMM..",".MMMMMMMMMMM.",".M.MMMMMMM.M.","MMM..MMM..MMM","MMMMMMMMMMMMM","MMMMMMMMMMMMM","MM.WWWWWWW.MM",".MM.......MM.",".MMMMMMMMMMM.","..MMMMMMMMM..","....MMMMM...."],"angel-halo":["....WWWWW....","...WW...WW...","....WWWWW....","....YYYYY....","..YYYYYYYYY..",".YY..YYY..YY.","YYY..YYY..YYY","YYYYYYYYYYYYY","YYYYYYYYYYYYY","YY.YYYYYYY.YY","YYY.......YYY",".YYYYYYYYYYY.","..YYYYYYYYY..","....YYYYY...."],"nerd-glasses":["....YYYYY....","..YYYYYYYYY..",".YYYYYYYYYYY.",".KKKKKKKKKKK.","KKY.YKYKY.YKK","KKYYYKYKYYYKK","YKKKKKYKKKKKY","YYYYYYYYYYYYY","YYY.......YYY",".YYYYWWWYYYY.",".YYYYYYYYYYY.","..YYYYYYYYY..","....YYYYY...."],"mustache":["....YYYYY....","..YYYYYYYYY..",".YYYYYYYYYYY.",".YY..YYY..YY.","YYY..YYY..YYY","YYYYYYYYYYYYY","YYYYYYYYYYYYY","YYYKKKKKKKYYY","YYKKKYYYKKKYY",".YYYYYYYYYYY.",".YYYYYYYYYYY.","..YYYYYYYYY..","....YYYYY...."],"kiss":["....YYYYY.........","..YYYYYYYYY.......",".YYYYYYYYYYY......",".YY..YYYYYYY.RR.RR","YYY..YYY...YYRRRRR","YYYYYYYYYYYYY.RRR.","YYYYYYYYYYYYY..R..","YYYYYYYPPPYYY.....","YYYYYYPPPYYYY.....",".YYYYYYYYYYY......",".YYYYYYYYYYY......","..YYYYYYYYY.......","....YYYYY........."],"grimace":["....YYYYY....","..YYYYYYYYY..",".YYYYYYYYYYY.",".YY..YYY..YY.","YYY..YYY..YYY","YYYYYYYYYYYYY","YYYYYYYYYYYYY","YYWWWWWWWWWYY","YYW.W.W.W.WYY",".YWWWWWWWWWY.",".YYYYYYYYYYY.","..YYYYYYYYY..","....YYYYY...."],"rolling-eyes":["....YYYYY....","..YYYYYYYYY..",".YYYYYYYYYYY.",".YW.WYYYW.WY.",".YWWWYYYWWWY.","YYWWWYYYWWWYY","YYYYYYYYYYYYY","YYYYYYYYYYYYY","YYYY.....YYYY",".YYYYYYYYYYY.",".YYYYYYYYYYY.","..YYYYYYYYY..","....YYYYY...."]},"food":{"pizza-slice":["OOOOOOOOOOO","OOOOOOOOOOO",".YYYYYYYYY.",".YRRYYYRRY.","..YYYYYYY..","..YYRRYYY..","...YYYYY...","...YYYYY...","....YYY....","....YYY....",".....Y.....",".....Y....."],"burger":["...OOOOOO...",".OOOOOOOOOO.","OOWOOWOOOWOO","OOOOOOOOOOOO","GGGGGGGGGGGG","RRRRRRRRRRRR","RRRRRRRRRRRR","OOOOOOOOOOOO","OOOOOOOOOOOO",".OOOOOOOOOO."],"hotdog":["...RRRRRRRRRR...","..RRRRRRRRRRRR..","..RYYRRYYRRYYR..",".RRRYYRRYYRRYYR.","OOOOOOOOOOOOOOOO","OOOOOOOOOOOOOOOO","OOOOOOOOOOOOOOOO",".OOOOOOOOOOOOOO.","..OOOOOOOOOOOO.."],"taco":["...GRRGGRRG...",".YGRRGGGGRRGY.","YYYYYYYYYYYYYY","YYYYYYYYYYYYYY",".YYYYYYYYYYYY.",".YYYYYYYYYYYY.","..YYYYYYYYYY..","...YYYYYYYY...","....YYYYYY....",".....YYYY....."],"donut":["...PPPPPP...",".PPPPPPPPPP.","PPYPPPPWPPPP","PPPP....PPPP","PWPP....PPYP","OOPP....PPOO","OOOO....OOOO",".OOOOOOOOOO.","...OOOOOO..."],"ice-cream":["...PPP...","..PPPPP..",".PPPPPPP.",".PWWPPPP.",".PPPPPPP.","..PPPPP..","OOOOOOOOO",".OYOOYOO.",".OOYOOYO.","..OYOOY..","..OOYOO..","...OOO...","....O...."],"cake-slice":["....RR....","....RR....","PPPPPPPPPP","PPPPPPPPPP","WWWWWWWWWW","WWWWWWWWWW","PPPPPPPPPP","WWWWWWWWWW","WWWWWWWWWW"],"cherry":[".....G.....","....G.G....","...G...G...","..G.....G..","..G.....G..",".RR.....RR.","RRRR...RRRR","RWRR...RWRR","RRRR...RRRR",".RR.....RR."],"banana":["..KK.......","..YY.......",".YYY.......",".YYY.......",".YYY.......",".YYY.......",".YYYY......","..YYYY.....","..YYYYYY...","...YYYYYYY.","....YYYYYYY","......YYYYK"],"apple":[".....K....","...GGK....","..GGGK....",".RRRRRRRR.","RRWRRRRRRR","RWWRRRRRRR","RWRRRRRRRR","RRRRRRRRRR","RRRRRRRRRR",".RRRRRRRR.",".RRR..RRR."],"watermelon":["RRRRRRRRRRRRRR","RRKRRRKRRRKRRR","RRRRKRRRKRRRKR",".RRKRRRKRRRKR.",".RRRRRRRRRRRR.",".WWWWWWWWWWWW.","..GGGGGGGGGG..","...GGGGGGGG...",".....GGGG....."],"grapes":["....G....","..GGG....","MMMMMMMMM","MWMMMMWMM","MMMMMMMMM",".MMMMMMM.",".MMWMMMM.","..MMMMM..","..MMMMM..","...MMM...","...MMM...","....M...."],"beer-mug":[".WW.WWWW.WW.","WWWWWWWWWW..","WWWWWWWWWW..",".YYYYYYYYKK.",".YYYYYYYYK.K",".YWWYYYYYK.K",".YYYYYYYYK.K",".YYYYYYYYKK.",".YYYYYYYY...",".YYYYYYYY...",".YYYYYYYY..."],"cocktail":["WWWWWWWWWWW",".WCCCCCCCW.","..WCCCCCW..","...WCGCW...","....WCW....",".....W.....",".....W.....",".....W.....",".....W.....",".....W.....","...WWWWW...","..WWWWWWW.."],"wine-glass":[".WWWWWWW.",".W.....W.",".WRRRRRW.",".WRRRRRW.",".WRRRRRW.","..WRRRW..","...WWW...","....W....","....W....","....W....","....W....","...WWW...","..WWWWW.."],"soda-cup":["......RR..",".....RR...","WWWWWWWWWW","WWWWWWWWWW",".BBBBBBBB.",".BBBBBBBB.",".BBWWBBBB.",".BBBBBBBB.",".BBBBBBBB.","..BBBBBB..","..BBBBBB..","..BBBBBB..","..BBBBBB.."],"popcorn":[".WW.WWWW.WW.","WWWWWWWWWWWW","WYWWYWWYWWYW","RRRRRRRRRRRR","RRWWRRWWRRWW","RRWWRRWWRRWW","RRWWRRWWRRWW","RRWWRRWWRRWW","RRWWRRWWRRWW","RRWWRRWWRRWW","RRWWRRWWRRWW","RRWWRRWWRRWW"],"egg-fried":["....WWWW.....","..WWWWWWWW...",".WWWWWWWWWW..",".WWWYYYWWWWW.","WWWYYYYYWWWWW","WWWYYYYYWWWW.",".WWWYYYWWWWW.","..WWWWWWWWW..","....WWWWW...."],"avocado":["...GGGG...","..GGGGGG..",".GGYYYYGG.",".GYYYYYYG.",".GYYYYYYG.","GGYYYYYYGG","GGYOOOOYGG","GGYOOOOYGG","GGYYOOYYGG",".GYYYYYYG.",".GGYYYYGG.","..GGGGGG.."],"cookie":["...OOOOO...","..OOOOOOO..",".OOKOOOKOO.","OOOOOKOOOOO","OOKOOOOOKOO","OOOOOKOOOOO",".OOKOOOKOO.","..OOOOOOO..","...OOOOO..."],"fries":[".Y...Y...Y.",".Y.Y.Y.Y.Y.",".Y.Y.Y.Y.Y.",".YYYYYYYYY.","RRRRRRRRRRR","RRRRRRRRRRR","RRRRRRRRRRR","RRRRRRRRRRR",".RRRRRRRRR.",".RRRRRRRRR.",".RRRRRRRRR.","..RRRRRRR.."],"sushi":["..OOOKKKOOO..",".OOOOKKKOOOO.","OOOOOKKKOOOOO",".WWWWKKKWWWW.","WWWWWKKKWWWWW","WWWWWKKKWWWWW","WWWWWKKKWWWWW",".WWWWKKKWWWW."]},"nature":{"rainbow":[".......RRRRRR.......",".....RRRRRRRRRR.....","...RRRRYYYYYYRRRR...","..RRRYYYYYYYYYYRRR..","..RRYYYYGGGGYYYYRR..",".RRYYYGGGGGGGGYYYRR.",".RRYYGGGBBBBGGGYYRR.","RRYYYGGBBBBBBGGYYYRR","RRYYGGBBB..BBBGGYYRR","RRYYGGBB....BBGGYYRR"],"lightning-storm":["...KKKKKK...","..KKKKKKKK..",".KKKKKKKKKK.","KKKKKKKKKKKK","KKKKKKKKKKKK",".KKKKKKKKKK.","....YYYYY...","...YYYY.....","..YYYYYYY...","....YYYY....","...YYY......","..YY........","..Y........."],"tornado":["KKKKKKKKKKK",".KKKKKKKKK.","..KKKKKKKK.",".KKKKKKK...","...KKKKKK..","..KKKKK....","...KKKK....","...KKKK....","....KKK....","....KK.....","...KK......","....KK.....",".....K....."],"snowflake":["C....C....C",".C...C...C.","..C..C..C..","...C.C.C...","....CCC....","CCCCCWCCCCC","....CCC....","...C.C.C...","..C..C..C..",".C...C...C.","C....C....C"],"raindrop":["...B...","...B...","..BBB..","..BBB..",".BBBBB.",".BWBBB.","BBWBBBB","BBWBBBB","BBBBBBB",".BBBBB.","..BBB.."],"leaf":[".........GG.",".......GGGG.",".....GGGGGG.","....GGGG.GG.","...GGGG.GGG.","..GGGG.GGG..","..GGG.GGGG..",".GGG.GGGG...",".GG.GGG.....",".G.GGG......",".GGGG.......","GG.........."],"tree":["....GGGG....","..GGGGGGGG..",".GGGGGGGGGG.",".GGGGGGGGGG.","GGGGGGGGGGGG","GGGGGGGGGGGG",".GGGGGGGGGG.","..GGGGGGGG..","....GGGG....",".....OO.....",".....OO.....",".....OO.....","....OOOO...."],"cactus":["....PP....","...GGGG...","...GGGG...","GG.GGGG.GG","GG.GGGG.GG","GG.GGGG.GG","GGGGGGGGGG","...GGGG...","...GGGG...","...GGGG...","...GGGG...","...GGGG..."],"mountain":[".....WW.........","....WWWW........","...KWWWWK.......","...KKKKKK...WW..","..KKKKKKK..WWWW.","..KKKKKKKK.KWWK.",".KKKKKKKKK.KKKK.",".KKKKKKKKKKKKKK.","KKKKKKKKKKKKKKK.","KKKKKKKKKKKKKKKK"],"volcano":["..Y..R.R..Y...",".....RRR......","....RRRRR.....","....KRRRK.....","...KKRRRKK....","...KKKRKKK....","..KKKKRKKKK...","..KKKKRKKKK...",".KKKKKRKKKKK..",".KKKKKKKKKKK..","KKKKKKKKKKKKK.","KKKKKKKKKKKKKK"],"saturn":[".....YYYYYY.....","....YYYYYYYY....","...YOOOOOOOOY...","CC.YYYYYYYYYY.CC",".CCYYYYYYYYYYCC.","..CCCCCCCCCCCC..","...YOOOOOOOOY...","....YYYYYYYY....",".....YYYYYY....."],"comet":["......CC............","....CCCCCCCCC.......","..WWWCCCCCCCCCCC....",".WWWWWCCCCCCCCCCCC..",".WWWWWCCCCCCCCCCCCCC",".WWWWWCCCCCCCCCCC...","..WWWCCCCCCCCC......","....CCCCCCC.........","......CC............"],"telescope":["............Y..","...........YYY.","........BBBBBY.",".......BBBBB...","......BBBB.....",".....BBBB......","....BBBB.......","...BBB.........",".....KKK.......","....KKKKK......","...K..K..K.....","..K...K...K....",".K....K....K..."],"astronaut-helmet":["...WWWWWW...","..WWWWWWWW..",".WWWWWWWWWW.",".WWCCCCCCWW.","WWCCWCCCCCWW","WWCCCCCCCCWW","WWCCCCCCCCWW",".WWCCCCCCWW.",".WWWWWWWWWW.","..WWWWWWWW..",".KKKKKKKKKK.",".KKKKKKKKKK."],"crescent-stars":[".....YYYY...W..","...YYYYYY..WWW.","..YYYYY.....W..",".YYYY..........",".YYY...........","YYYY.........W.","YYYY...........","YYYY.....W.....",".YYY...........",".YYYY..........","..YYYYY.....W..","...YYYYYY......",".....YYYY......"],"sunrise":[".......YY.......",".YY....YY....YY.","..YY........YY..","......OOOO......","....OOOOOOOO....","..OOOOOOOOOOOO..",".OOOOOOOOOOOOOO.","BBBBBBBBBBBBBBBB","BBBBBBBYYBBBBBBB",".BB..BB.BB..BB.."],"wave-sea":["...BBBBB........","..BBBBBBBB......",".BBBWWWWBBB.....",".BBWW..WWBB.....","BBBW....WWB.....","BBB......W......","BBB.............","BBBB..........C.","BBBBB.......CCB.","BBBBBBB..CCBBBBB","BBBBBBBBBBBBBBBB"],"campfire":[".....R......",".....RR.....","....RRR..R..","...RRRR.RR..","...RRRRRRR..","..RROORRRR..","..ROOOOORR..",".RROOYYOOR..",".ROOYYYYOOR.",".ROYYYYYYO..",".KK......KK.","...KKKKKK..."],"four-leaf-clover":[".GG.....GG.","GGGG...GGGG","GGGGG.GGGGG",".GGGGGGGGG.","..GGGGGGG..",".GGGGGGGGG.","GGGGGGGGGGG","GGGG.G.GGGG",".GG..G..GG.",".....G.....",".....G.....","....GG.....","....G......"],"palm-tree":["....GGG.GGG...","..GGGGGGGGGG..",".GGG.GGGG.GGG.",".GG...GG...GG.",".G....GO....G.","......OO......","......OO......",".....OO.......",".....OO.......",".....OO.......","......OO......","......OOO.....","....YYYYYYY..."],"earth":["...BBBBBB...","..GGGBBBBB..",".BGGGGBBGGB.","BBGGGGBBGGGB","BBBGGBBGGGGB","BBBBBBBGGGBB","BBBBBBGGGGBB","BBGBBBBGGBBB","BBGGBBBBBBBB",".BGGGBBBBBB.","..BGGBBBBB..","...BBBBBB..."],"meteor":["............RR","..........RRR.","....R....RRR..",".....R..RRR...","......RRRR....","....OOOOR.....","...OOOOO......","..YYYOO.......",".KKYYYO.......",".KKKKYY.......",".KKKKK........","..KKK........."]},"office":{"laptop":["..KKKKKKKKKK..","..KCCCCCCCCK..","..KCWWCCCCCK..","..KCCCCCCCCK..","..KCCCCCCCCK..","..KCCCCCCCCK..","..KKKKKKKKKK..",".KKKKKKKKKKKK.","KKKKKKKKKKKKKK","KKKKKKKKKKKKKK"],"keyboard-key":[".KKKKKKKKK.","KWWWWWWWWWK","KWWWWWWWWWK","KWW.BBB.WWK","KWWB...BWWK","KWWB...BWWK","KWWBBBBBWWK","KWWB...BWWK","KWWB...BWWK","KWWWWWWWWWK",".KKKKKKKKK."],"mouse-cursor":["W........","WW.......","WWW......","WWWW.....","WWWWW....","WWWWWW...","WWWWWWW..","WWWWWWWW.","WWWWW....","WW.WW....","W...WW...","....WW..."],"floppy-disk":["BBBBBBBBBBB.","BBBKKWKKBBB.","BBBKKWKKBBBB","BBBKKWKKBBBB","BBBKKKKKBBBB","BBBBBBBBBBBB","BWWWWWWWWWWB","BWWWWWWWWWWB","BWWWWWWWWWWB","BWWWWWWWWWWB","BWWWWWWWWWWB","BBBBBBBBBBBB"],"cd":["...CCCCCC...","..CCCCCCCC..",".CCWWCCCCCC.","CCWWCCCCCCCC","CCCCCWWCCCCC","CCCCW..WCCCC","CCCCW..WCCCC","CCCCCWWCCCCC","CCCCCCCCCCCC",".CCCCCCCCCC.","..CCCCCCCC..","...CCCCCC..."],"battery-low":["WWWWWWWWWWWWWWWW..","W..............W..","W.RRR..........W..","W.RRR..........WWW","W.RRR..........WWW","W.RRR..........WWW","W.RRR..........WWW","W.RRR..........W..","W..............W..","WWWWWWWWWWWWWWWW.."],"battery-full":["WWWWWWWWWWWWWWWW..","W..............W..","W.GGGGGGGGGGGG.W..","W.GGGGGGGGGGGG.WWW","W.GGGGGGGGGGGG.WWW","W.GGGGGGGGGGGG.WWW","W.GGGGGGGGGGGG.WWW","W.GGGGGGGGGGGG.W..","W..............W..","WWWWWWWWWWWWWWWW.."],"wifi-bars":["...BBBBBBB...",".BB.......BB.",".............","....BBBBB....","..BB.....BB..",".............",".....BBB.....","....B...B....",".............",".....BBB.....",".....BBB....."],"speaker":[".......W......","......WW....C.",".....WWW.C..C.","WWWWWWWW..C.C.","WWWWWWWW..C.C.","WWWWWWWW..C.C.","WWWWWWWW..C.C.","WWWWWWWW..C.C.",".....WWW.C..C.","......WW....C.",".......W......"],"mute":[".......W......","......WW......",".....WWW......","WWWWWWWW.R...R","WWWWWWWW..R.R.","WWWWWWWW...R..","WWWWWWWW..R.R.","WWWWWWWW.R...R",".....WWW......","......WW......",".......W......"],"mic":["...WWW...","..WWWWW..","..WWWWW..","..WWWWW..","..WWWWW..","..WWWWW..","...WWW...",".K.....K.",".KK...KK.","..KKKKK..","....K....","....K....","..KKKKK.."],"video-cam":[".BBBBBBBB......","BBBBBBBBB......","BBWWBBBBB....W.","BWWWWBBBB...WW.","BWWWWBBBB..WWW.","BWWWWBBBB..WWW.","BBWWBBBBB...WW.","BBBBBBBBB....W.",".BBBBBBBB......"],"calendar":["..W...W...W..","RRRRRRRRRRRRR","RRRRRRRRRRRRR","WWWWWWWWWWWWW","W...........W","W.W.W.W.W.W.W","W...........W","W.W.W.W.W.W.W","W...........W","W.W.W.R.W.W.W","W...........W","WWWWWWWWWWWWW"],"clipboard":["....KKKK....",".OOOKKKKOOO.",".OOOOOOOOOO.",".OWWWWWWWWO.",".OWWWWWWWWO.",".OWKKKKKWWO.",".OWWWWWWWWO.",".OWKKKKKWWO.",".OWWWWWWWWO.",".OWKKKWWWWO.",".OWWWWWWWWO.",".OOOOOOOOOO."],"pencil":[".........PPP","........PPP.",".......WWW..","......YYY...",".....YYY....","....YYY.....","...YYY......","..YYY.......",".YYY........","KK..........","K..........."],"scissors":["KK.........KK",".KK.......KK.","..KK.....KK..","...KK...KK...","....KK.KK....",".....KKK.....",".....KKK.....","....KK.KK....","...RR...RR...","..R..R.R..R..","..R..R.R..R..","...RR...RR..."],"paperclip":["..BBB..",".B...B.",".B...B.",".B...B.",".B.B.B.",".B.B.B.",".B.B.B.",".B.B.B.",".B.B.B.","..B.B..","...B..."],"trash":["....KKKK....","KKKKKKKKKKKK",".KKKKKKKKKK.",".K..K..K..K.",".K..K..K..K.",".K..K..K..K.",".K..K..K..K.",".K..K..K..K.",".K..K..K..K.","..KKKKKKKK.."],"hourglass":["WWWWWWWWWWW",".W.......W.",".W.YYYYY.W.","..W.YYY.W..","...W.Y.W...","....WYW....","....WYW....","...W.Y.W...","..W..Y..W..",".W..YYY..W.",".W.YYYYY.W.","WWWWWWWWWWW"],"stopwatch":["....WWWW....",".....WW.....","...WWWWWW...","..WW....WW..",".W...R....W.",".W...R....W.",".W...RR...W.",".W........W.","..WW....WW..","...WWWWWW..."],"gear":[".....KKK.....",".....KKK.....",".KK.KKKKK.KK.",".KKKKKKKKKKK.","..KKKKKKKKK..","KKKKK...KKKKK","KKKK.....KKKK","KKKKK...KKKKK","..KKKKKKKKK..",".KKKKKKKKKKK.",".KK.KKKKK.KK.",".....KKK.....",".....KKK....."],"warning-triangle":["......Y......",".....YYY.....",".....Y.Y.....","....YY.YY....","....YY.YY....","...YYY.YYY...","...YYY.YYY...","..YYYYYYYYY..","..YYYY.YYYY..",".YYYYY.YYYYY.","YYYYYYYYYYYYY","YYYYYYYYYYYYY"]},"retro":{"space-invader-crab":["....GG..........GG....","....GG..........GG....","......GG......GG......","......GG......GG......","....GGGGGGGGGGGGGG....","....GGGGGGGGGGGGGG....","..GGGG..GGGGGG..GGGG..","..GGGG..GGGGGG..GGGG..","GGGGGGGGGGGGGGGGGGGGGG","GGGGGGGGGGGGGGGGGGGGGG","GG..GGGGGGGGGGGGGG..GG","GG..GGGGGGGGGGGGGG..GG","GG..GG..........GG..GG","GG..GG..........GG..GG","......GGGG..GGGG......","......GGGG..GGGG......"],"space-invader-squid":["......CCCC......","......CCCC......","....CCCCCCCC....","....CCCCCCCC....","..CCCCCCCCCCCC..","..CCCCCCCCCCCC..","CCCC..CCCC..CCCC","CCCC..CCCC..CCCC","CCCCCCCCCCCCCCCC","CCCCCCCCCCCCCCCC","..CC..CCCC..CC..","..CC..CCCC..CC..","CC............CC","CC............CC","..CC........CC..","..CC........CC.."],"galaga-ship":["......W......","......W......",".....WWW.....",".....WRW.....",".....WRW.....","..B..WWW..B..","..B.WWWWW.B..","..BWWWWWWWB..",".WWWWWRWWWWW.","WWWWWRRRWWWWW","WWW.WWWWW.WWW","WW...WWW...WW","W.....W.....W"],"asteroid":["...WWWW.WW...","..W....W..W..",".W.........W.","W...........W","W...........W",".W..........W","W...........W","W...........W",".W.........W.",".W........W..","..W......W...","...WWWWWW...."],"joystick":[".....RRRR.....","....RRRRRR....","....RRRRRR....",".....RRRR.....","......KK......","......KK......","......KK......","......KK......","......KK..YY..",".KKKKKKKKKKKK.","KKKKKKKKKKKKKK","KKKKKKKKKKKKKK"],"arcade-cabinet":["..MMMMMMMMMM..",".MMMMMMMMMMMM.",".MYYYYYYYYYYM.",".MYYYYYYYYYYM.",".MMMMMMMMMMMM.",".MMCCCCCCCCMM.",".MMCCCCCCCCMM.",".MMCCCCCCCCMM.",".MMMMMMMMMMMM.","MMMMMMMMMMMMMM","MMRRMMMRRMMMMM","MMMMMMMMMMMMMM",".MMMMMMMMMMMM.",".MMM......MMM."],"tetris-l":["OOOO.....","OOOO.....","OOOO.....","OOOO.....",".........","OOOO.....","OOOO.....","OOOO.....","OOOO.....",".........","OOOO.OOOO","OOOO.OOOO","OOOO.OOOO","OOOO.OOOO"],"tetris-t":["MMMM.MMMM.MMMM","MMMM.MMMM.MMMM","MMMM.MMMM.MMMM","MMMM.MMMM.MMMM","..............",".....MMMM.....",".....MMMM.....",".....MMMM.....",".....MMMM....."],"tetris-s":[".....GGGG.GGGG",".....GGGG.GGGG",".....GGGG.GGGG",".....GGGG.GGGG","..............","GGGG.GGGG.....","GGGG.GGGG.....","GGGG.GGGG.....","GGGG.GGGG....."],"game-heart-container":["..RRR...RRR..",".RRRRR.RRRRR.","RRRRRRRRRRRRR","RRWRRRRRRRRRR","RRWRRRRRRRRRR","RRRRRRRRRRRRR",".RRRRRRRRRRR.","..RRRRRRRRR..","...RRRRRRR...","....RRRRR....",".....RRR.....","......R......"],"sword":["....W....","...WWW...","...WWW...","...WWW...","...WWW...","...WWW...","...WWW...","...WWW...",".YYYYYYY.","...OOO...","...OOO...","...OOO...","...YYY..."],"shield":["WWWWWWWWWWW","WBBBBBBBBBW","WBBBBYBBBBW","WBBBBYBBBBW","WBYYYYYYYBW","WBBBBYBBBBW","WBBBBYBBBBW","WBBBBYBBBBW",".WBBBYBBBW.",".WBBBBBBBW.","..WBBBBBW..","...WBBBW...","....WBW....",".....W....."],"potion":["....OO....","....OO....","...WWWW...","...W..W...","..W....W..",".W......W.",".WMMMMMMW.",".WMMMMMMW.",".WMWMMMMW.",".WMMMMMMW.","..WMMMMW..","...WWWW..."],"treasure-chest":["..OOOOOOOOO..",".OOOOOOOOOOO.","OOOOOOOOOOOOO","OOOOOOOOOOOOO","YYYYYYYYYYYYY","OOOOOYYYOOOOO","OOOOOY.YOOOOO","OOOOOYYYOOOOO","OOOOOOOOOOOOO","OOOOOOOOOOOOO","OOOOOOOOOOOOO"],"crown-royal":["Y.....Y.....Y","Y....YYY....Y","YY...YYY...YY","YYY..YYY..YYY","YYYY.YYY.YYYY","YYYYYYYYYYYYY","YYYYYYYYYYYYY","YRYYYYBYYYYRY","YYYYYYYYYYYYY","YYYYYYYYYYYYY"],"dice":[".WWWWWWWWWW.","WWWWWWWWWWWW","WW..WWWW..WW","WW..WWWW..WW","WWWWWWWWWWWW","WWWWW..WWWWW","WWWWW..WWWWW","WWWWWWWWWWWW","WW..WWWW..WW","WW..WWWW..WW","WWWWWWWWWWWW",".WWWWWWWWWW."],"eight-ball":["....KKKKK....","..KKKKKKKKK..",".KKKKKKKKKKK.",".KKKKWWWKKKK.","KKKKW...WKKKK","KKKWW.W.WWKKK","KKKWW...WWKKK","KKKWW.W.WWKKK","KKKKW...WKKKK",".KKKKWWWKKKK.",".KKKKKKKKKKK.","..KKKKKKKKK..","....KKKKK...."],"trophy":[".YYYYYYYYYYY.","Y.YYYYYYYYY.Y","Y.YYYYYYYYY.Y","Y.YYYYYYYYY.Y",".Y.YYYYYYY.Y.","..Y.YYYYY.Y..","....YYYYY....",".....YYY.....","......Y......","......Y......","....YYYYY....","...YYYYYYY..."],"bomb":["........Y.Y..",".........O...","........Y.Y..",".......OO....","..KKKKKOO....",".KKKKKKK.....","KKWKKKKKK....","KWWKKKKKK....","KKKKKKKKK....","KKKKKKKKK....",".KKKKKKK.....","..KKKKK......"],"key-gold":["..YYYY..",".YY..YY.",".YY..YY.","..YYYY..","...YY...","...YY...","...YY...","...YY...","...YY...","...YYYY.","...YY...","...YYYY."],"coin-star":["....YYYYY....","..YYYYYYYYY..",".YYYYYYYYYYY.",".YYYYYYYYYYY.","YYYYYYWYYYYYY","YYYYYWWWYYYYY","YYYYWWWWWYYYY","YYYYYWWWYYYYY","YYYYYYWYYYYYY",".YYYYYYYYYYY.",".YYYYYYYYYYY.","..YYYYYYYYY..","....YYYYY...."],"boombox":["....KKKKKKKKKKKK....","....K..........K....","KKKKKKKKKKKKKKKKKKKK","K.WWWW.KKKKKK.WWWW.K","KW....WKYYYYKW....WK","KW.WW.WKYYYYKW.WW.WK","KW.WW.WKKKKKKW.WW.WK","KW....WKRRKKKW....WK","K.WWWW.KKKKKK.WWWW.K","KKKKKKKKKKKKKKKKKKKK"]}};
 const ANIM_PACKS_EXTRA = /* 24 packaged animations (creatures + objects) */{"creatures":{"cat-tail-flick":[[".O.....O......",".OP...PO......",".OOOOOOO......",".OGOOOGO......",".OOOPOOO......","..OOOOO.......",".OOOOOOO......",".OOWWWOO......",".OOWWWOO......",".OOWWWOO.OOO..",".OOOOOOOOO....","..OOOOO......."],[".O.....O......",".OP...PO......",".OOOOOOO......",".OGOOOGO......",".OOOPOOO......","..OOOOO....O..",".OOOOOOO...O..",".OOWWWOO..OO..",".OOWWWOO..O...",".OOWWWOOOOO...",".OOOOOOOOO....","..OOOOO......."]],"bird-flap":[["....CC......","....CCC.....",".....CC.....",".....CCBBB..","BB.BBBBBWBYY",".BBBBBBBBB..","..BBBBBBB...","....BBBB....","............","............","............"],["............","............","............","..CCCC.BBB..","BB.BBBBBWBYY",".BBBBBBBBB..","..BBBBBBB...","....BBBB....","............","............","............"],["............","............","............",".......BBB..","BB.BBBBBWBYY",".BBBBBBBBB..","..BBBBBBB...","....BBBB....",".....CC.....","....CCC.....","....CC......"],["............","............","............","..CCCC.BBB..","BB.BBBBBWBYY",".BBBBBBBBB..","..BBBBBBB...","....BBBB....","............","............","............"]],"fish-swim":[[".O......OO......",".OO...OOOOOO....",".OOO.OOOOOOOOO..","..OOOOOOOOOOWOOC",".....OOOOOOOOO..","......OOOOOO....","........OO......"],["........OO......",".O....OOOOOO....",".OOO.OOOOOOOOO.C",".OOOOOOOOOOOWOO.",".OOO.OOOOOOOOO..",".O....OOOOOO....","........OO......"],["........OO......","......OOOOOO...C",".....OOOOOOOOO..","..OOOOOOOOOOWOO.",".OOO.OOOOOOOOO..",".OO...OOOOOO....",".O......OO......"],["........OO......",".O....OOOOOO....",".OOO.OOOOOOOOO..",".OOOOOOOOOOOWOO.",".OOO.OOOOOOOOO..",".O....OOOOOO....","........OO......"]],"frog-blink":[[".GGGG....GGGG.",".GWBG....GBWG.",".GGGG....GGGG.",".GGGGGGGGGGGG.","GGGGGGGGGGGGGG","GGGGGGPPGGGGGG","GGGGGGGGGGGGGG",".GG.GGGGGG.GG.",".GG........GG.","GGG........GGG"],[".GGGG....GGGG.",".GWBG....GBWG.",".GGGG....GGGG.",".GGGGGGGGGGGG.","GGGGGGGGGGGGGG","GGGGGPPPPGGGGG","GGGGGGPPGGGGGG",".GG.GGGGGG.GG.",".GG........GG.","GGG........GGG"],[".GGGG....GGGG.",".GWBG....GBWG.",".GGGG....GGGG.",".GGGGGGGGGGGG.","GGGGGGGGGGGGGG","GGGGGGPPGGGGGG","GGGGGGGGGGGGGG",".GG.GGGGGG.GG.",".GG........GG.","GGG........GGG"],[".GGGG....GGGG.",".GGGG....GGGG.",".GBBG....GBBG.",".GGGGGGGGGGGG.","GGGGGGGGGGGGGG","GGGGGGPPGGGGGG","GGGGGGGGGGGGGG",".GG.GGGGGG.GG.",".GG........GG.","GGG........GGG"]],"butterfly-flap":[["....K....K....",".....K..K.....","MMMM..KK..MMMM","MMMMM.KK.MMMMM","MMPMM.KK.MMPMM","MMMMM.KK.MMMMM",".MMMM.KK.MMMM.","..MMM.KK.MMM..",".MMMM.KK.MMMM.","MMPMM.KK.MMPMM","MMMM..KK..MMMM"],["....K....K....",".....K..K.....","..MM..KK..MM..",".MMMM.KK.MMMM.",".MPMM.KK.MMPM.",".MMMM.KK.MMMM.","..MMM.KK.MMM..","...MM.KK.MM...","..MMM.KK.MMM..",".MMMM.KK.MMMM.","..MM..KK..MM.."],["....K....K....",".....K..K.....",".....MKKM.....",".....MKKM.....",".....MKKM.....",".....MKKM.....",".....MKKM.....",".....MKKM.....",".....MKKM.....","......KK......","......KK......"],["....K....K....",".....K..K.....","..MM..KK..MM..",".MMMM.KK.MMMM.",".MPMM.KK.MMPM.",".MMMM.KK.MMMM.","..MMM.KK.MMM..","...MM.KK.MM...","..MMM.KK.MMM..",".MMMM.KK.MMMM.","..MM..KK..MM.."]],"robot-walk":[[".....Y......",".....K......",".K.KKKKKK...",".K.KCCCCK...",".K.KKKKKK...",".K..KKKK....",".KKKKKKKKKK.","...KKCCKK.K.","...KKKKKK.K.","...KKKKKK...","...KK..KK...","..KKK..KK...",".......KKK.."],[".....Y......",".....K......","...KKKKKK.K.","...KCCCCK.K.","...KKKKKK.K.","....KKKK..K.",".KKKKKKKKKK.",".K.KKCCKK...",".K.KKKKKK...","...KKKKKK...","...KK..KK...","...KK..KKK..","..KKK......."]],"ghost-bob":[["....MMMM....","..MMMMMMMM..",".MMMMMMMMMM.",".MWWMMMMWWM.",".MBWMMMMBWM.",".MMMMMMMMMM.",".MMMMMMMMMM.",".MMMMMMMMMM.",".MM..MM..MM.","............"],["............","....MMMM....","..MMMMMMMM..",".MMMMMMMMMM.",".MWWMMMMWWM.",".MWBMMMMWBM.",".MMMMMMMMMM.",".MMMMMMMMMM.",".MMMMMMMMMM.",".M.MM..MM.M."]],"jellyfish-pulse":[["............","............","..PPPPPPPP..",".PPPPPPPPPP.",".PPPPPPPPPP.",".P.P.PP.P.P.",".C...CC...C.",".C...CC...C.",".C...CC...C.","............","............","............"],["............","...PPPPPP...","..PPPPPPPP..","..PPPPPPPP..","..P.PPPP.P..","..C..CC..C..","..C..CC..C..","..C..CC..C..",".C...CC...C.",".C...CC...C.","............","............"],["....PPPP....","...PPPPPP...","...PPPPPP...","...PPPPPP...","...P.PP.P...","...C.CC.C...","...C.CC.C...","..C..CC..C..","..C..CC..C..","..C..CC..C..","...C.CC.C...","............"],["............","...PPPPPP...","..PPPPPPPP..","..PPPPPPPP..","..P.PPPP.P..","..C..CC..C..","..C..CC..C..","..C..CC..C..",".C...CC...C.",".C...CC...C.","............","............"]],"snake-slither":[["....................","....................","G....GG....GG.......","GG..GGGG..GGGG......",".GGGG..GGGG..GGGGGG.","..GG....GG....GGGWG.","...............GGGG.","...................."],["....................","....................","...GG....GG....GGGG.","..GGGG..GGGG..GGGWGR","GGG..GGGG..GGGGGGGG.","GG....GG....GG......","....................","...................."],["....................","....................",".GG....GG....GG.....","GGGG..GGGG..GGGGGGG.","G..GGGG..GGGG..GGWG.","....GG....GG...GGGG.","....................","...................."]],"owl-blink":[[".OO......OO.",".OOOOOOOOOO.","OWWWWOOWWWWO","OWBBWOOWBBWO","OWWWWOOWWWWO","OOOOOYYOOOOO",".OOOOYYOOOO.",".OOOOOOOOOO.",".OOOOOOOOOO.","..OOOOOOOO..","..OOOOOOOO..","...YY..YY..."],[".OO......OO.",".OOOOOOOOOO.","OOOOOOOOOOOO","OWBBWOOWBBWO","OWWWWOOWWWWO","OOOOOYYOOOOO",".OOOOYYOOOO.",".OOOOOOOOOO.",".OOOOOOOOOO.","..OOOOOOOO..","..OOOOOOOO..","...YY..YY..."],[".OO......OO.",".OOOOOOOOOO.","OOOOOOOOOOOO","OBBBBOOBBBBO","OOOOOOOOOOOO","OOOOOYYOOOOO",".OOOOYYOOOO.",".OOOOOOOOOO.",".OOOOOOOOOO.","..OOOOOOOO..","..OOOOOOOO..","...YY..YY..."],[".OO......OO.",".OOOOOOOOOO.","OOOOOOOOOOOO","OWBBWOOWBBWO","OWWWWOOWWWWO","OOOOOYYOOOOO",".OOOOYYOOOO.",".OOOOOOOOOO.",".OOOOOOOOOO.","..OOOOOOOO..","..OOOOOOOO..","...YY..YY..."]],"dancer-groove":[[".W..WW..W...","..W.WW.W....","...PPPP.....","..PPPPPP....","..PPPPPP....","...PPPP.....","...BBBB.....","...BBBB.....","..BB..BB....","..B....B....",".BB....BB...","............"],[".....WW.....",".....WW.....","...PPPPPP...","..PPPPPPPP..","..P.PPPP.P..","..P.PPPP.P..","....PPPP....","....BBBB....","....B..B....","....B..B....","....B..B....","...BB..BB..."],["...W..WW..W.","....W.WW.W..",".....PPPP...","....PPPPPP..","....PPPPPP..",".....PPPP...",".....BBBB...",".....BBBB...","....BB..BB..","....B....B..","...BB....BB.","............"],[".....WW.....",".....WW.....","...PPPPPP...","..PPPPPPPP..","..P.PPPP.P..","..P.PPPP.P..","....PPPP....","....BBBB....","....B..B....","....B..B....","....B..B....","...BB..BB..."]],"penguin-waddle":[["...KKKK.....","..KKKKKK....","..KWKKWK....","..KKOOKK....",".KKKWWKKK...",".KKWWWWKK...","KKWWWWWWKK..","KKWWWWWWKK..","KKWWWWWWKK..",".KWWWWWWK...",".KKKKKKKKOO.",".OO........."],["....KKKK....","...KKKKKK...","...KWKKWK...","...KKOOKK...","..KKKWWKKK..","..KKWWWWKK..",".KKWWWWWWKK.",".KKWWWWWWKK.",".KKWWWWWWKK.","..KWWWWWWK..","..KKKKKKKK..","..OO....OO.."],[".....KKKK...","....KKKKKK..","....KWKKWK..","....KKOOKK..","...KKKWWKKK.","...KKWWWWKK.","..KKWWWWWWKK","..KKWWWWWWKK","..KKWWWWWWKK","...KWWWWWWK.",".OOKKKKKKKK.",".........OO."],["....KKKK....","...KKKKKK...","...KWKKWK...","...KKOOKK...","..KKKWWKKK..","..KKWWWWKK..",".KKWWWWWWKK.",".KKWWWWWWKK.",".KKWWWWWWKK.","..KWWWWWWK..","..KKKKKKKK..","..OO....OO.."]]},"objects":{"coin-spin":[["...OOOOOO...","..OYYYYYYO..",".OYYYOOYYYO.",".OYYYOOYYYO.","OYYYYOOYYYYO","OYYYYOOYYYYO","OYYYYOOYYYYO","OYYYYOOYYYYO",".OYYYOOYYYO.",".OYYYOOYYYO.","..OYYYYYYO..","...OOOOOO..."],["....OOOO....","...OYYYYO...","..OYYOOYYO..","..OYYOOYYO..","..OYYOOYYO..","..OYYOOYYO..","..OYYOOYYO..","..OYYOOYYO..","..OYYOOYYO..","..OYYOOYYO..","...OYYYYO...","....OOOO...."],[".....OO.....","....OYYO....","....OYYO....","....OYYO....","....OYYO....","....OYYO....","....OYYO....","....OYYO....","....OYYO....","....OYYO....","....OYYO....",".....OO....."],["....OOOO....","...OYYYYO...","..OYYYYYYO..","..OYYYYYYO..","..OYYYYYYO..","..OYYYYYYO..","..OYYYYYYO..","..OYYYYYYO..","..OYYYYYYO..","..OYYYYYYO..","...OYYYYO...","....OOOO...."]],"hourglass-flip":[["OOOOOOOOOOO",".CYYYYYYYC.",".CYYYYYYYC.","..CYYYYYC..","...CYYYC...","....CYC....","....C.C....","....C.C....","...C...C...","..C.....C..",".C.......C.",".C.......C.","OOOOOOOOOOO"],["OOOOOOOOOOO",".C.......C.",".C.......C.","..CYYYYYC..","...CYYYC...","....CYC....","....CYC....","....CYC....","...C.Y.C...","..C..Y..C..",".C..YYY..C.",".CYYYYYYYC.","OOOOOOOOOOO"],["OOOOOOOOOOO",".C.......C.",".C.......C.","..C.....C..","...C...C...","....C.C....","....CYC....","....CYC....","...CYYYC...","..CYYYYYC..",".CYYYYYYYC.",".CYYYYYYYC.","OOOOOOOOOOO"],["...........","O.........O","OC.......CO","OCC.....CCO","O.CC.Y.CC.O","O..CCYCC..O","O...CCC...O","O..CC.CC..O","O.CC.Y.CC.O","OCC.....CCO","OC.......CO","O.........O","..........."]],"siren-flash":[[".......W.......","...W...W...W...","....W.....W....","......RRR......",".....RRRRR.....","....RRRRRRR....","....RRRRRRR....","....RRRRRRR....","...KKKKKKKKK...","..KKKKKKKKKKK.."],["...............",".W.....W.....W.","...W.......W...","......BBB......",".....BBBBB.....","....BBBBBBB....","....BBBBBBB....","....BBBBBBB....","...KKKKKKKKK...","..KKKKKKKKKKK.."]],"radar-sweep":[["....GGGGG....","..GG..C..GG..",".G....C....G.",".G....C..R.G.","G.....C.....G","G.....C.....G","G.....W.....G","G...........G","G...........G",".G.........G.",".G.........G.","..GG.....GG..","....GGGGG...."],["....GGGGG....","..GG.....GG..",".G.........G.",".G.......R.G.","G...........G","G...........G","G.....WCCCCCG","G...........G","G...........G",".G.........G.",".G.........G.","..GG.....GG..","....GGGGG...."],["....GGGGG....","..GG.....GG..",".G.........G.",".G.........G.","G...........G","G...........G","G.....W.....G","G.....C.....G","G.....C.....G",".G....C....G.",".G....C....G.","..GG..C..GG..","....GGGGG...."],["....GGGGG....","..GG.....GG..",".G.........G.",".G.........G.","G...........G","G...........G","GCCCCCW.....G","G...........G","G...........G",".G.........G.",".G.........G.","..GG.....GG..","....GGGGG...."]],"candle-flicker":[["...O.....","..OYO....","..OYO....","..OYYYO..","..OYYYO..","...OYO...","....K....","..WWWWW..","..WWWWW..","..WWWWW..","..WWWWW..","..WWWWW..","..WWWWW..","..WWWWW.."],["....O....","...OYO...","...OYO...","..OYYYO..","..OYYYO..","...OYO...","....K....","..WWWWW..","..WWWWW..","..WWWWW..","..WWWWW..","..WWWWW..","..WWWWW..","..WWWWW.."],[".....O...","....OYO..","....OYO..","..OYYYO..","..OYYYO..","...OYO...","....K....","..WWWWW..","..WWWWW..","..WWWWW..","..WWWWW..","..WWWWW..","..WWWWW..","..WWWWW.."],[".........",".........","....O....","...OYO...","..OYYYO..","...OYO...","....K....","..WWWWW..","..WWWWW..","..WWWWW..","..WWWWW..","..WWWWW..","..WWWWW..","..WWWWW.."]],"disco-ball":[["......KK......",".C...WKKW.....","...KWKKWKKW...","..KWKKWKKWKK..","..WKKWKKWKKW..","..KKWKKWKKWK..","..KWKKWKKWKK..","..WKKWKKWKKW..","..KKWKKWKKWK..","...WKKWKKWK...",".....WKKW...C.",".............."],["......KK..C...",".....KKWK.....","...WKKWKKWK...","..WKKWKKWKKW..","..KKWKKWKKWK..","..KWKKWKKWKK..","..WKKWKKWKKW..","..KKWKKWKKWK..","..KWKKWKKWKK..","...KKWKKWKK...",".....KKWK.....","...C.........."],["......KK......",".....KWKK...C.","...KKWKKWKK...","..KKWKKWKKWK..","..KWKKWKKWKK..","..WKKWKKWKKW..","..KKWKKWKKWK..","..KWKKWKKWKK..","..WKKWKKWKKW..","...KWKKWKKW...",".C...KWKK.....",".............."]],"rocket-thrust":[["....RR....","...RRRR...","...WWWW...","...WRRW...","...WWWW...","...WWWW...","...WWWW...","..RWWWWR..",".RRWWWWRR.",".RRWWWWRR.","...OOOO...","..OOYYOO..","...OYYO...","...OYYO...","....YY....","....YY...."],["....RR....","...RRRR...","...WWWW...","...WRRW...","...WWWW...","...WWWW...","...WWWW...","..RWWWWR..",".RRWWWWRR.",".RRWWWWRR.","...OOOO...","...OYYO...","....YY....","..........","..........",".........."]],"phone-ring":[["..............","..............","..RRR....RRR..","..RRRRRRRRRR..","..RR......RR..","....RRRRRR....","...RRRRRRRR...","...RRWWWWRR...","..RRRRRRRRRR..","..RRRRRRRRRR.."],["..RRR....RRR..","..RRRRRRRRRR..","C.RR......RR.C",".C..........C.","..............","....RRRRRR....","...RRRRRRRR...","...RRWWWWRR...","..RRRRRRRRRR..","..RRRRRRRRRR.."]],"coffee-steam":[["...W...W....","...W...W....","....W.W.....","....W.W.....","...W...W....","...W...W....","....W.W.....",".RRRRRRRR...",".RRRRRRRRRR.",".RRRRRRRR.R.",".RRRRRRRR.R.",".RRRRRRRRRR.",".RRRRRRRR...","..RRRRRR...."],["...W...W....","....W.W.....","....W.W.....","...W...W....","...W...W....","....W.W.....","....W.W.....",".RRRRRRRR...",".RRRRRRRRRR.",".RRRRRRRR.R.",".RRRRRRRR.R.",".RRRRRRRRRR.",".RRRRRRRR...","..RRRRRR...."],["....W.W.....","....W.W.....","...W...W....","...W...W....","....W.W.....","....W.W.....","...W...W....",".RRRRRRRR...",".RRRRRRRRRR.",".RRRRRRRR.R.",".RRRRRRRR.R.",".RRRRRRRRRR.",".RRRRRRRR...","..RRRRRR...."],["....W.W.....","...W...W....","...W...W....","....W.W.....","....W.W.....","...W...W....","...W...W....",".RRRRRRRR...",".RRRRRRRRRR.",".RRRRRRRR.R.",".RRRRRRRR.R.",".RRRRRRRRRR.",".RRRRRRRR...","..RRRRRR...."]],"bell-swing":[[".......K.......",".....YYYYY.....","....YYYYYYY....","....YYYYYYY....","....YYYYYYY....","....YYYYYYY....","...YYYYYYYYY...","..YYYYYYYYYYY..","..OOOOOOOOOOO..",".......KK......","..............."],[".......K.......",".....YYYYY.....","....YYYYYYY....",".....YYYYYYY...",".....YYYYYYY..C",".....YYYYYYY...",".....YYYYYYYYY.","....YYYYYYYYYYY","....OOOOOOOOOOO",".....KK......C.","..............."],[".......K.......",".....YYYYY.....","....YYYYYYY....","....YYYYYYY....","....YYYYYYY....","....YYYYYYY....","...YYYYYYYYY...","..YYYYYYYYYYY..","..OOOOOOOOOOO..",".......KK......","..............."],[".......K.......",".....YYYYY.....","....YYYYYYY....","...YYYYYYY.....","C..YYYYYYY.....","...YYYYYYY.....",".YYYYYYYYY.....","YYYYYYYYYYY....","OOOOOOOOOOO....",".C......KK.....","..............."]],"traffic-light-cycle":[["..KKKKKK..",".KKKKKKKK.",".KK....KK.",".KK....KK.",".KKKKKKKK.",".KK....KK.",".KK....KK.",".KKKKKKKK.",".KKGGGGKK.",".KKGGGGKK.",".KKKKKKKK.","....KK....","....KK....","...KKKK..."],["..KKKKKK..",".KKKKKKKK.",".KK....KK.",".KK....KK.",".KKKKKKKK.",".KKYYYYKK.",".KKYYYYKK.",".KKKKKKKK.",".KK....KK.",".KK....KK.",".KKKKKKKK.","....KK....","....KK....","...KKKK..."],["..KKKKKK..",".KKKKKKKK.",".KKRRRRKK.",".KKRRRRKK.",".KKKKKKKK.",".KK....KK.",".KK....KK.",".KKKKKKKK.",".KK....KK.",".KK....KK.",".KKKKKKKK.","....KK....","....KK....","...KKKK..."]],"sparkle-twinkle":[["..............","..............","...........W..","..............","..............",".....W........","....WWW.......",".....W........","..............","..W...........",".WWW..........","..W...........",".............."],["..............","...........W..","..........WWW.","...........W..",".....C........",".....W........","...CWWWC......",".....W........",".....C........","..............","..W...........","..............",".............."],["..............","...........W..","..........WWW.",".....C.....W..",".....W........","....WWW.......","..CWWWWWC.....","....WWW.......",".....W........",".....C........","..W...........","..............",".............."],["..............","..............","...........W..","..............",".....C........",".....W........","...CWWWC......",".....W........",".....C........","..W...........",".WWW..........","..W...........",".............."]]}};
@@ -4869,6 +5098,1395 @@ module.exports = {
 
 return module.exports; })()
 );
+Object.assign(PROC_ANIMS,
+  (function(){ const module = { exports: {} };
+
+
+const M = (a, b) => ((a % b) + b) % b;
+
+// stamp with a custom palette (letters -> hex). '.' and ' ' transparent.
+function stampP(d, lines, x0, y0, pal) {
+  for (let y = 0; y < lines.length; y++) {
+    const line = lines[y];
+    for (let x = 0; x < line.length; x++) {
+      const ch = line[x];
+      if (ch === ' ' || ch === '.') continue;
+      const c = (pal && pal[ch]) || STAMP_COLORS[ch] || '#ffffff';
+      fSet(d, x0 + x, y0 + y, c);
+    }
+  }
+}
+function mirror(lines) { return lines.map(l => l.split('').reverse().join('')); }
+function rect(d, x, y, w, h, c) {
+  for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) fSet(d, xx, yy, c);
+}
+// filled disc with rotating "yarn wrap" darker pixels
+function yarnBall(d, cx, cy, r, main, dark, phase) {
+  for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+    if (dx * dx + dy * dy > r * r + 1) continue;
+    fSet(d, cx + dx, cy + dy, M(dx + dy + phase, 3) === 0 ? dark : main);
+  }
+}
+function dustPuff(d, x, y, age) {
+  if (age === 0) { fSet(d, x, y, '#d8d8d8'); fSet(d, x, y - 1, '#b8b8b8'); }
+  else if (age === 1) { fSet(d, x, y, '#9a9a9a'); fSet(d, x - 1, y - 1, '#8a8a8a'); fSet(d, x + 1, y - 1, '#8a8a8a'); }
+  else { fSet(d, x - 1, y, '#565656'); fSet(d, x + 1, y - 1, '#565656'); fSet(d, x, y - 2, '#464646'); }
+}
+const G = px.h - 2; // floor top row
+
+/* ---------------- shared sprites ---------------- */
+// orange tabby, running right, 14x9
+const CAT_PAL = { O: '#ff9a2e', D: '#c9660e', W: '#ffffff', P: '#ff6fa5', K: '#141414', T: '#c99a5e' };
+const CAT_RUN_A = [
+  '..........O..O',
+  '.O........OOOO',
+  'O.........OOKO',
+  '.O.OOOOOOOOOOP',
+  '..OODOODOOOWW.',
+  '..OODOODOOWW..',
+  '..OOOOOOOOOO..',
+  '..OO.....OO...',
+  '.OO.......OO..',
+];
+const CAT_RUN_B = [
+  '.O........O..O',
+  '.O........OOOO',
+  '..........OOKO',
+  '...OOOOOOOOOOP',
+  '..OODOODOOOWW.',
+  '..OODOODOOWW..',
+  '..OOOOOOOOOO..',
+  '...OO...OO....',
+  '....OO....OO..',
+];
+const CAT_SKID = [
+  '.O........O..O',
+  '.O........OOOO',
+  '.O........OOKO',
+  '..O.OOOOOOOOOP',
+  '...OODOODOOWW.',
+  '...OODOODOWW..',
+  '...OOOOOOOOO..',
+  '...OO....OOO..',
+  '..OO.....OOO..',
+];
+const CAT_SIT_A = [ // facing right, 9x10, tail on ground
+  '.O..O....',
+  '.OOOO....',
+  '.OOKO....',
+  '.OOOP....',
+  '.WWOO....',
+  '.WWOOO...',
+  '.WWOOOO..',
+  'OOOOOOO..',
+  'OOOOOOOO.',
+  '.OO.OO...',
+];
+const CAT_SIT_B = [ // tail tip flicked up
+  '.O..O....',
+  '.OOOO....',
+  '.OOKO....',
+  '.OOOP....',
+  '.WWOO....',
+  '.WWOOO...',
+  '.WWOOOO..',
+  'OOOOOOO.O',
+  'OOOOOOOO.',
+  '.OO.OO...',
+];
+const QMARK = ['.WW.', 'W..W', '...W', '..W.', '..W.', '....', '..W.'];
+const MOUSE_PAL = { K: '#b9bec9', P: '#ff6fa5' };
+const MOUSE_A = ['K.....KK.', '.KKKKKKKP', '..K..K...'];
+const MOUSE_B = ['......KK.', 'KKKKKKKKP', '...K..K..'];
+const MOUSE_DIVE = ['..K..', '..K..', '.KKK.', '.KKK.'];
+const HOLE = ['..TTTT..', '.T....T.', 'T......T', 'T......T', 'T......T', 'T......T'];
+
+/* ================= 1. cat chase ================= */
+function catChase() {
+  const N = 28, frames = [];
+  const holeX = px.w - 11;
+  for (let t = 0; t < N; t++) {
+    const d = blankFrame();
+    // wood floor
+    for (let y = G; y < px.h; y++) for (let x = 0; x < px.w; x++)
+      fSet(d, x, y, M(x + (y - G) * 4, 9) === 0 ? '#3d2410' : '#7a4520');
+    // mouse hole (black interior against trim)
+    stampP(d, HOLE, holeX, G - 6, CAT_PAL);
+    // mouse
+    if (t <= 16) {
+      const xm = Math.round(-6 + 4.2 * t);
+      stampP(d, t % 2 ? MOUSE_B : MOUSE_A, xm, G - 3, MOUSE_PAL);
+    } else if (t === 17) {
+      stampP(d, MOUSE_DIVE, holeX + 2, G - 5, MOUSE_PAL);
+    }
+    // mouse eyes peeking from the hole
+    if (t >= 24 && t <= 26) { fSet(d, holeX + 3, G - 3, '#ffffff'); fSet(d, holeX + 5, G - 3, '#ffffff'); }
+    // cat
+    if (t <= 17) {
+      const xc = Math.round(-32 + 4.6 * t);
+      stampP(d, t % 2 ? CAT_RUN_B : CAT_RUN_A, xc, G - 9, CAT_PAL);
+    } else if (t <= 19) {
+      const xc = t === 18 ? 47 : 49;
+      stampP(d, CAT_SKID, xc, G - 9, CAT_PAL);
+      dustPuff(d, xc - 2, G - 1, t - 18);
+      dustPuff(d, xc - 5, G - 1, t - 17);
+    } else if (t <= 23) {
+      stampP(d, t % 2 ? CAT_SIT_B : CAT_SIT_A, 50, G - 10, CAT_PAL);
+      stampP(d, QMARK, 52, 0 + (t % 2), { W: '#ffd60a' });
+    } else {
+      const xc = 52 + 7 * (t - 23);
+      stampP(d, t % 2 ? CAT_RUN_B : CAT_RUN_A, xc, G - 9, CAT_PAL);
+    }
+    frames.push(d);
+  }
+  return frames;
+}
+
+/* ================= 2. yarn play ================= */
+const KIT_PAL = { A: '#c3cad6', S: '#8a93a2', K: '#141414', P: '#ff6fa5', W: '#ffffff' };
+const KIT = [ // gray kitten, sitting, facing right, 10x9
+  '..A...A...',
+  '..AAAAA...',
+  '..ASAKA...',
+  '..AAAAAP..',
+  '..WWAAA...',
+  '.AWWAAA...',
+  'A.WWAAAA..',
+  'AAAAAAAA..',
+  '..AA..AA..',
+];
+const KIT_TAILUP = KIT.map((l, i) =>
+  i === 5 ? '..WWAAA...' : i === 6 ? 'A.WWAAAA..' : i === 4 ? 'A.WWAAA...' : l);
+function yarnPlay() {
+  const N = 24, frames = [];
+  const xs = [18, 18, 24, 30, 36, 42, 48, 54, 60, 65, 68, 65, 60, 54, 48, 42, 36, 30, 24, 20, 18, 18, 18, 18];
+  const rOf = x => (x < 26 ? 5 : x < 40 ? 4 : x < 54 ? 3 : 2);
+  for (let t = 0; t < N; t++) {
+    const d = blankFrame();
+    for (let y = G; y < px.h; y++) for (let x = 0; x < px.w; x++)
+      fSet(d, x, y, M(x + (y - G) * 5, 11) === 0 ? '#123a3d' : '#1e5b60');
+    const bx = xs[t], r = rOf(bx), cy = G - 1 - r;
+    // unraveled string on the floor (from kitten to ball)
+    for (let x = 13; x < bx - r; x++) {
+      const wy = G - 1 - ((x >> 2) % 2);
+      fSet(d, x, wy, x % 2 ? '#c05df0' : '#8a2fc0');
+    }
+    // ball
+    yarnBall(d, bx, cy, r, '#c05df0', '#7a24ad', Math.floor(bx / 2));
+    if (t === 10) { // wall bonk sparks
+      fSet(d, px.w - 1, cy - 2, '#ffffff'); fSet(d, px.w - 1, cy + 2, '#ffffff'); fSet(d, px.w - 2, cy, '#ffffff');
+    }
+    // kitten
+    const hop = (t === 19) ? 2 : (t === 20 ? 1 : 0);
+    const ky = G - 9 - hop;
+    stampP(d, t % 4 < 2 ? KIT : KIT_TAILUP, 3, ky, KIT_PAL);
+    if (t === 0 || t >= 22) { // paw wound up
+      fSet(d, 10, ky + 3, KIT_PAL.A); fSet(d, 11, ky + 2, KIT_PAL.A); fSet(d, 12, ky + 1, KIT_PAL.A);
+    } else if (t === 1) { // swipe!
+      fSet(d, 10, ky + 5, KIT_PAL.A); fSet(d, 11, ky + 5, KIT_PAL.A); fSet(d, 12, ky + 5, KIT_PAL.A);
+      fSet(d, 13, ky + 4, '#ffffff'); fSet(d, 13, ky + 6, '#ffffff');
+    }
+    frames.push(d);
+  }
+  return frames;
+}
+
+/* ================= 3. shelf cat ================= */
+const SHELF_Y = 8;
+const CAT_LIE = [ // lying on shelf, head right, 13x7
+  '........O..O.',
+  '........OOOO.',
+  '........OOKO.',
+  '.O.OOOOOOOOOP',
+  '..OODOODOOOO.',
+  '..OODOODOOOO.',
+  '..OOOOOOOOOO.',
+];
+const CAT_LIE_LOOK = [ // glancing back-left (innocent), 13x7
+  '........O..O.',
+  '........OOOO.',
+  '........PKOO.',
+  '.O.OOOOOOOOO.',
+  '..OODOODOOOO.',
+  '..OODOODOOOO.',
+  '..OOOOOOOOOO.',
+];
+const CAT_LIE_SHUT = CAT_LIE_LOOK.map(l => l.replace('K', 'D')); // eyes closed, content
+const MUG_PAL = { W: '#e8ecf2', R: '#ff2d20', S: '#b9c2cf' };
+const CUP = ['WWWW.', 'RRRRW', 'WWWW.', '.WWW.'];
+const CUP_TILT = ['...WW', '.RRW.', 'WRW..', 'WW...'];
+const CUP_FALL1 = ['.WRW.', 'WWRW.', 'WW...'];
+const CUP_FALL2 = ['WWW.', 'RRWW', '.WWW'];
+const PIC_FRAME = [
+  'TTTTTTTTTTTTT',
+  'T...........T',
+  'T..W........T',
+  'T.......GG..T',
+  'T..GGG.GGGG.T',
+  'T.GGGGGGGGGG.'.slice(0, 12) + 'T',
+  'T...........T',
+  'TTTTTTTTTTTTT',
+];
+function shelfCat() {
+  const N = 28, frames = [];
+  const edge = 30;
+  const catXs = [4, 4, 4, 4, 6, 6, 6, 6, 6, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 7, 6, 5, 4];
+  const cupXs = [22, 22, 22, 24, 24, 24, 24, 24, 26, 26, 26, 26, 26, 28];
+  for (let t = 0; t < N; t++) {
+    const d = blankFrame();
+    // wall + floor
+    rect(d, 0, 0, px.w, px.h, '#131a2c');
+    for (let y = G; y < px.h; y++) for (let x = 0; x < px.w; x++)
+      fSet(d, x, y, M(x, 13) === 0 ? '#262c36' : '#3a4250');
+    // picture on the wall
+    stampP(d, PIC_FRAME, 52, 2, { T: '#c99a5e', W: '#ffffff', G: '#34c759' });
+    // shelf
+    rect(d, 0, SHELF_Y, edge + 1, 1, '#a06a3a');
+    rect(d, 0, SHELF_Y + 1, edge + 1, 1, '#5e3a1c');
+    rect(d, 6, SHELF_Y + 2, 1, 2, '#5e3a1c'); rect(d, 24, SHELF_Y + 2, 1, 2, '#5e3a1c');
+    const cx = catXs[t];
+    // cat pose
+    let sprite = CAT_LIE;
+    if ([5, 6, 10, 11, 20, 22].includes(t)) sprite = CAT_LIE_LOOK;
+    if (t === 21) sprite = CAT_LIE_SHUT;
+    stampP(d, sprite, cx, 1, CAT_PAL);
+    // tail idle swish
+    if (t % 2) { fSet(d, cx + 1, 2, CAT_PAL.O); }
+    // paw
+    const nose = cx + 12;
+    if (t === 2 || t === 7 || t === 12) { // reach
+      for (let x = nose; x <= nose + 3; x++) fSet(d, x, 5, CAT_PAL.O);
+    }
+    if (t === 3 || t === 8 || t === 13) { // shove
+      const cupX = cupXs[t];
+      for (let x = nose; x < cupX; x++) fSet(d, x, 5, CAT_PAL.O);
+      fSet(d, cupX - 1, 6, CAT_PAL.O);
+    }
+    // cup
+    if (t <= 13) stampP(d, CUP, cupXs[Math.min(t, 13)], SHELF_Y - 4, MUG_PAL);
+    else if (t === 14) stampP(d, CUP_TILT, edge - 2, SHELF_Y - 4, MUG_PAL);
+    else if (t === 15) stampP(d, CUP_FALL1, edge + 1, SHELF_Y - 1, MUG_PAL);
+    else if (t === 16) stampP(d, CUP_FALL2, edge + 2, SHELF_Y + 3, MUG_PAL);
+    else if (t === 17) { // impact burst
+      const ix = edge + 3, iy = G - 1;
+      fSet(d, ix, iy - 2, '#ffffff'); fSet(d, ix - 2, iy - 1, '#ffffff'); fSet(d, ix + 2, iy - 1, '#ffffff');
+      fSet(d, ix - 1, iy, '#ffd60a'); fSet(d, ix + 1, iy, '#ffd60a');
+      fSet(d, ix - 3, iy, '#e8ecf2'); fSet(d, ix + 3, iy, '#e8ecf2'); fSet(d, ix, iy, '#ff2d20');
+    } else if (t <= 25) { // shards, fading out
+      const w = t <= 19 ? '#e8ecf2' : t <= 23 ? '#6a7078' : '#2d3138';
+      const r = t <= 19 ? '#ff2d20' : t <= 23 ? '#8a1810' : '#3d0b08';
+      const iy = G - 1, ix = edge + 3;
+      fSet(d, ix - 5, iy, w); fSet(d, ix - 2, iy, r); fSet(d, ix, iy - 1, w);
+      fSet(d, ix + 2, iy, w); fSet(d, ix + 5, iy, r); fSet(d, ix + 3, iy - 1, w);
+    }
+    frames.push(d);
+  }
+  return frames;
+}
+
+/* ================= 4. cat stretch ================= */
+const WCAT_PAL = { C: '#eef1f6', S: '#aab3c2', K: '#12161c', P: '#ff6fa5' };
+const W_STAND_A = [
+  '..........C..C',
+  '.C........CCCC',
+  'C.........CCKC',
+  '.C.CCCCCCCCCCP',
+  '..CCSCCSCCCCC.',
+  '..CCSCCSCCCC..',
+  '..CCCCCCCCCC..',
+  '..CC.....CC...',
+  '..CC.....CC...',
+];
+const W_STAND_B = [
+  '.C........C..C',
+  '.C........CCCC',
+  '..........CCKC',
+  '...CCCCCCCCCCP',
+  '..CCSCCSCCCCC.',
+  '..CCSCCSCCCC..',
+  '..CCCCCCCCCC..',
+  '..CC.....CC...',
+  '..CC.....CC...',
+];
+const W_STRETCH = [ // play-bow: butt up left, head low right, 18x10
+  '.C................',
+  'C..CCCCC..........',
+  '...CCCCCCC........',
+  '...CCCCCCCCC......',
+  '...CCC.CCCCCCC....',
+  '...CCC...CCCCCC.C.',
+  '...CCC.....CCCCCC.',
+  '...CC......CCCCCCC',
+  '...CC......CCCKCCP',
+  '...CC.....CCCCCCCC',
+];
+const W_SIT_A = CAT_SIT_A.map(l => l.replace(/O/g, 'C').replace(/W/g, 'C'));
+const W_SIT_B = CAT_SIT_B.map(l => l.replace(/O/g, 'C').replace(/W/g, 'C'));
+function catStretch() {
+  const N = 26, frames = [];
+  const x0 = 28;
+  for (let t = 0; t < N; t++) {
+    const d = blankFrame();
+    for (let y = G; y < px.h; y++) for (let x = 0; x < px.w; x++)
+      fSet(d, x, y, M(x + (y - G) * 4, 9) === 0 ? '#3d2410' : '#6e3f1e');
+    rect(d, 18, G - 1, 36, 1, '#7a3050'); // rug
+    fSet(d, 17, G - 1, '#c99a5e'); fSet(d, 54, G - 1, '#c99a5e');
+    const stand = (s) => stampP(d, s, x0, G - 10, WCAT_PAL);
+    if (t <= 3) { // standing, tail swish, blink at t2
+      const s = (t % 2 ? W_STAND_B : W_STAND_A).map(l => l);
+      stand(t === 2 ? s.map(l => l.replace('K', 'S')) : s);
+    } else if (t <= 11) { // loooong stretch
+      const shift = (t === 8) ? -1 : 0;
+      let s = W_STRETCH;
+      if (t % 2) s = s.map((l, i) => i === 0 ? '..C...............' : (i === 1 ? '...CCCCC..........' : l));
+      stampP(d, s, x0 - 2 + shift, G - 10, WCAT_PAL);
+    } else if (t <= 13) {
+      stand(t % 2 ? W_STAND_B : W_STAND_A);
+    } else if (t <= 22) { // sitting
+      let s = t % 2 ? W_SIT_B : W_SIT_A;
+      if (t === 17 || t === 18) s = s.map(l => l.replace('K', 'S')); // blink
+      if (t === 20) s = ['.C..C.C..'].concat(s.slice(1));          // ear twitch
+      stampP(d, s, x0 + 2, G - 11, WCAT_PAL);
+    } else {
+      stand(t % 2 ? W_STAND_B : W_STAND_A);
+    }
+    frames.push(d);
+  }
+  return frames;
+}
+
+/* ================= 5. zoomies ================= */
+const PUP_PAL = { N: '#c98a4a', D: '#7a4a1a', K: '#141414', B: '#1c1c1c', R: '#ff5a4e' };
+const PUP_A = [ // running right, 13x7
+  '........D.NN.',
+  '.N......NNNNN',
+  'N.NNNNNNNNKNB',
+  '.NNNNNNNNNNNR',
+  '..NNNNNNNNN..',
+  '..NN.....NN..',
+  '.NN.......NN.',
+];
+const PUP_B = [
+  '.N......D.NN.',
+  '.N......NNNNN',
+  '..NNNNNNNNKNB',
+  '.NNNNNNNNNNN.',
+  '..NNNNNNNNN..',
+  '...NN...NN...',
+  '....NN...NN..',
+];
+const PUP_SKID = [
+  '.N......D.NN.',
+  '.N......NNNNN',
+  '.N.NNNNNNNKNB',
+  '..NNNNNNNNNN.',
+  '...NNNNNNNN..',
+  '...NN....NNN.',
+  '..NN.....NNN.',
+];
+const PUP_TURN = [ // facing viewer, squashed mid-turn, 9x7
+  '.D.....D.',
+  '.NNNNNNN.',
+  '.NKNNNKN.',
+  '.NNWWWNN.',
+  '.NNWBWNN.',
+  '.NNNRNNN.',
+  '.NN...NN.',
+];
+function zoomies() {
+  const plan = [ // [x, pose, dir] dir: 1 right, -1 left
+    [4, 'a', 1], [14, 'b', 1], [24, 'a', 1], [34, 'b', 1], [43, 'a', 1], [51, 'b', 1],
+    [56, 's', 1], [58, 's', 1], [57, 't', 1],
+    [54, 'a', -1], [44, 'b', -1], [34, 'a', -1], [24, 'b', -1], [14, 'a', -1], [6, 'b', -1],
+    [2, 's', -1], [0, 's', -1], [1, 't', -1],
+  ];
+  const N = plan.length, frames = [];
+  for (let t = 0; t < N; t++) {
+    const d = blankFrame();
+    for (let y = G; y < px.h; y++) rect(d, 0, y, px.w, 1, y === G ? '#256e2a' : '#1c541f');
+    for (let x = 0; x < px.w; x++) if (M(x * 7, 13) < 2) fSet(d, x, G - 1, '#3f9e45');
+    const [x, pose, dir] = plan[t];
+    // dust trail from previous frames (wraps around the loop)
+    for (let k = 1; k <= 3; k++) {
+      const p = plan[M(t - k, N)];
+      if (p[1] === 't') continue;
+      const rear = p[2] === 1 ? p[0] + 1 : p[0] + 11;
+      dustPuff(d, rear, G - 1, k - 1);
+    }
+    let s = pose === 'a' ? PUP_A : pose === 'b' ? PUP_B : pose === 's' ? PUP_SKID : PUP_TURN;
+    if (dir === -1 && pose !== 't') s = mirror(s);
+    stampP(d, s, x, G - 7, PUP_PAL);
+    // speed streaks
+    if (pose === 'a' || pose === 'b') {
+      const sx = dir === 1 ? x - 3 : x + 14;
+      fSet(d, sx, G - 5, '#8a8a8a'); fSet(d, sx - dir, G - 4, '#6a6a6a'); fSet(d, sx, G - 3, '#8a8a8a');
+    }
+    frames.push(d);
+  }
+  return frames;
+}
+
+/* ================= 6. fetch ================= */
+const DOG_PAL = { N: '#d9992e', D: '#8a5a1a', K: '#141414', B: '#1c1c1c', W: '#fff2d9', R: '#ff2d20' };
+const DOG_A = [ // golden, running right, 15x9
+  '...........NNN.',
+  '.N........NNNNN',
+  'N.........DNNKN',
+  '.N.NNNNNNNNNNNB',
+  '..NNNNNNNNNWWN.',
+  '..NNNNNNNNNWN..',
+  '..NNNNNNNNNN...',
+  '..NNN.....NN...',
+  '.NN........NN..',
+];
+const DOG_B = [
+  '.N.........NNN.',
+  '.N........NNNNN',
+  '..........DNNKN',
+  '...NNNNNNNNNNNB',
+  '..NNNNNNNNNWWN.',
+  '..NNNNNNNNNWN..',
+  '..NNNNNNNNNN...',
+  '....NN...NN....',
+  '.....NN...NN...',
+];
+const DOG_LEAP = [ // stretched mid-air, 17x6
+  '.............N.N.',
+  '.N...........NNNN',
+  'N..NNNNNNNNNNNKNB',
+  '..NNNNNNNNNNNNWW.',
+  '.NN.........NNN..',
+  'NN...........NN..',
+];
+const DOG_STAND = [
+  '...........NNN.',
+  '.N........NNNNN',
+  'N.........DNNKN',
+  '.N.NNNNNNNNNNNB',
+  '..NNNNNNNNNWWN.',
+  '..NNNNNNNNNWN..',
+  '..NNNNNNNNNN...',
+  '..NN......NN...',
+  '..NN......NN...',
+];
+function fetch() {
+  const N = 30, frames = [];
+  const ballAt = (t) => [Math.round(2 + 6.5 * t), Math.round(11 - 0.45 * t * (8 - t))];
+  for (let t = 0; t < N; t++) {
+    const d = blankFrame();
+    for (let y = G; y < px.h; y++) rect(d, 0, y, px.w, 1, y === G ? '#256e2a' : '#1c541f');
+    for (let x = 0; x < px.w; x++) if (M(x * 5, 11) < 2) fSet(d, x, G - 1, '#3f9e45');
+    const drawBall = (bx, by) => {
+      rect(d, bx, by, 2, 2, '#ff2d20'); fSet(d, bx, by, '#ffb3ad');
+    };
+    if (t <= 6) { // ball sails ahead of the dog
+      const [bx, by] = ballAt(t);
+      if (t > 0) { const [ox, oy] = ballAt(t - 1); fSet(d, ox + 1, oy + 1, '#8a1810'); }
+      drawBall(bx, by);
+    }
+    if (t <= 1) { // dog alert, watching the throw
+      stampP(d, DOG_STAND, 2, G - 9, DOG_PAL);
+      fSet(d, 16, G - 8, '#ffffff'); // eye gleam
+    } else if (t <= 6) { // sprint after it
+      const xd = 2 + 7 * (t - 2);
+      stampP(d, t % 2 ? DOG_B : DOG_A, xd, G - 9, DOG_PAL);
+    } else if (t === 7) { // leap + mid-air catch!
+      stampP(d, DOG_LEAP, 34, G - 10, DOG_PAL);
+      drawBall(48, G - 8);
+      fSet(d, 51, G - 10, '#ffffff'); fSet(d, 50, G - 5, '#ffffff'); fSet(d, 46, G - 11, '#ffd60a');
+    } else if (t === 8) { // land, ball in mouth
+      stampP(d, DOG_A, 38, G - 9, DOG_PAL);
+      drawBall(52, G - 6);
+    } else if (t === 9) { // turn
+      stampP(d, mirror(DOG_STAND), 38, G - 9, DOG_PAL);
+      drawBall(37, G - 6);
+    } else if (t <= 27) { // trot home, tail wagging
+      const xd = Math.round(38 - 2.05 * (t - 9));
+      const s = mirror(t % 2 ? DOG_B : DOG_A);
+      stampP(d, s, xd, G - 9, DOG_PAL);
+      drawBall(xd - 1, G - 6);
+      // wag: tail is at right of mirrored sprite
+      fSet(d, xd + 13, G - 9 + (t % 2 ? 0 : 2), DOG_PAL.N);
+    } else if (t === 28) { // drop the ball
+      stampP(d, mirror(DOG_STAND), 1, G - 9, DOG_PAL);
+      drawBall(0, G - 2);
+    } else { // ready for the next throw
+      stampP(d, DOG_STAND, 1, G - 9, DOG_PAL);
+    }
+    frames.push(d);
+  }
+  return frames;
+}
+
+/* ================= 7. tail wag ================= */
+const BIG_PAL = { N: '#c98a3a', D: '#7a4a1a', K: '#141414', B: '#1c1c1c', W: '#fff2d9', R: '#ff5a4e' };
+const BIGDOG = [ // sitting, facing right, 18x13
+  '.............NNN..',
+  '...........NNNNNN.',
+  '..........DDNNKNN.',
+  '..........DDNNNNB.',
+  '...........NNNNN..',
+  '..........NNNN....',
+  '........NNNWWN....',
+  '.......NNNWWWN....',
+  '......NNNNWWWN....',
+  '.....NNNNNWWNN....',
+  '.....NNNNNNNNN....',
+  '.....NNNNNNNNN....',
+  '.....NN..NN.NN....',
+];
+const HEART_S = ['.P.P.', 'PPPPP', '.PPP.', '..P..'];
+function tailWag() {
+  const N = 16, frames = [];
+  const x0 = 27, y0 = 1;
+  const tails = [ // [dx,dy] chains from pivot, 4-phase sweep
+    [[-1, 1], [-2, 2], [-3, 3], [-4, 4], [-4, 5]],
+    [[-1, 0], [-2, 1], [-3, 1], [-4, 1], [-5, 1]],
+    [[-1, -1], [-2, -2], [-3, -3], [-3, -4], [-4, -5]],
+    [[-1, 0], [-2, 1], [-3, 1], [-4, 1], [-5, 1]],
+  ];
+  const hearts = [[1, 10, '#ff2d20'], [5, 52, '#ff6fa5'], [9, 14, '#ff6fa5'], [13, 56, '#ff2d20']];
+  for (let t = 0; t < N; t++) {
+    const d = blankFrame();
+    for (let y = G; y < px.h; y++) rect(d, 0, y, px.w, 1, y === G ? '#2f3542' : '#232836');
+    const wig = t % 2; // excited butt wiggle
+    stampP(d, BIGDOG, x0 + wig, y0, BIG_PAL);
+    // panting tongue
+    if (t % 4 < 2) { fSet(d, x0 + wig + 15, y0 + 4, BIG_PAL.R); fSet(d, x0 + wig + 15, y0 + 5, BIG_PAL.R); }
+    // sweeping tail (2px thick)
+    const pvx = x0 + wig + 5, pvy = y0 + 10;
+    for (const [dx, dy] of tails[t % 4]) {
+      fSet(d, pvx + dx, pvy + dy, BIG_PAL.N);
+      fSet(d, pvx + dx, pvy + dy - 1, BIG_PAL.D);
+    }
+    // popping hearts
+    for (const [born, hx, hc] of hearts) {
+      const age = M(t - born, N);
+      if (age < 6) stampP(d, HEART_S, hx, 9 - age * 2, { P: hc });
+    }
+    frames.push(d);
+  }
+  return frames;
+}
+
+/* ================= 8. guard dog ================= */
+const GRD_PAL = { N: '#8a5a2b', D: '#54361a', K: '#141414', B: '#1c1c1c', R: '#ff5a4e', W: '#e8d9c0' };
+const DOZE = [ // curled, head left, 13x6
+  '....NNNNN....',
+  '..NDNNNNNNN..',
+  '.NNNNNNNNNNN.',
+  '.NDDNNNNNDDN.',
+  '.BNNNNNNNDDN.',
+  '..NNNNNNNNN..',
+];
+const DOZE_PERK = DOZE.map((l, i) => i === 0 ? '..D.NNNNN....' : l);
+const GRD_UP = mirror(DOG_STAND);   // standing, facing left
+const GRD_BARK = GRD_UP.map((l, i) => i === 3 ? '.RNNNNNNNNNN.N.' : l); // open jaw
+const CARR_PAL = { B: '#3a7bff', S: '#f0c090', N: '#8a5a2b', K: '#20242c', W: '#ffffff' };
+const CARR_A = [
+  '.BBBB...',
+  '.SSSS...',
+  '.SSSS...',
+  'BBBBBB..',
+  'BBBBBBW.',
+  'NBBBBB..',
+  'NNBBBB..',
+  '.KKKK...',
+  '.KK.K...',
+  '.K..K...',
+  '.K..K...',
+  '.K...K..',
+];
+const CARR_B = [
+  '.BBBB...',
+  '.SSSS...',
+  '.SSSS...',
+  'BBBBBB..',
+  'BBBBBBW.',
+  'NBBBBB..',
+  'NNBBBB..',
+  '.KKKK...',
+  '.KKK....',
+  '.K.K....',
+  '.K.K....',
+  '..K.K...',
+];
+const CARR_FLEE = [
+  'S.....S.',
+  'S.BBBB.S',
+  '..SSSS..',
+  '..SSSS..',
+  '.BBBBBB.',
+  'WBBBBBB.',
+  '.NBBBB..',
+  '..KKKK..',
+  '.KK..KK.',
+  'KK....KK',
+  'K......K',
+  '........',
+];
+function guardDog() {
+  const N = 30, frames = [];
+  const dogX = 48;
+  for (let t = 0; t < N; t++) {
+    const d = blankFrame();
+    // sidewalk
+    for (let y = G; y < px.h; y++) for (let x = 0; x < px.w; x++)
+      fSet(d, x, y, M(x, 12) === 0 ? '#31363f' : '#4a505c');
+    // moon
+    stampP(d, ['..WW.', '.WW..', 'WW...', 'WW...', '.WW..', '..WW.'], 3, 0, { W: '#c9c390' });
+    // ---- dog ----
+    const asleep = t <= 11 || t >= 24;
+    if (asleep) {
+      stampP(d, t === 11 ? DOZE_PERK : DOZE, dogX, G - 6, GRD_PAL);
+      if (t <= 10 || t >= 26) { // Zzz
+        for (const s of [0, 5]) {
+          const age = M(t - s, 10);
+          if (age < 8) fStampZ(d, dogX + 1 + Math.floor(age / 2), G - 8 - age, age);
+        }
+      }
+    } else if (t === 12) { // head pops up
+      stampP(d, DOZE_PERK, dogX, G - 6, GRD_PAL);
+      fSet(d, dogX + 2, G - 4, '#ffffff'); // eye snaps open
+      stampP(d, ['R', 'R', 'R', '.', 'R'], dogX + 5, 1, {});
+    } else if (t <= 19) { // up and BARKING
+      stampP(d, GRD_BARK, dogX, G - 9, GRD_PAL);
+      const my = G - 6;
+      for (let a = 0; a < 3; a++) {
+        if ((a + t) % 2) continue;
+        const ax = dogX - 3 - a * 3;
+        fSet(d, ax, my - 1, '#ffd60a'); fSet(d, ax - 1, my, '#ffd60a'); fSet(d, ax, my + 1, '#ffd60a');
+      }
+      if (t % 2) { stampP(d, ['R', 'R', 'R', '.', 'R'], dogX + 3, 0, {}); stampP(d, ['R', 'R', 'R', '.', 'R'], dogX + 6, 0, {}); }
+    } else if (t <= 22) { // standing proud
+      stampP(d, GRD_UP, dogX, G - 9, GRD_PAL);
+      if (t === 22) fSet(d, dogX + 14, G - 9, GRD_PAL.N); // tail wag
+    } else { // t=23 circling down
+      stampP(d, DOZE, dogX, G - 6, GRD_PAL);
+    }
+    // ---- letter carrier ----
+    if (t <= 12) {
+      const xc = -8 + 3 * t;
+      const bob = t % 2;
+      stampP(d, t % 4 < 2 ? CARR_A : CARR_B, xc, 2 + bob, CARR_PAL);
+    } else if (t <= 18) {
+      const xc = 28 - 8 * (t - 13);
+      stampP(d, CARR_FLEE, xc, 2, CARR_PAL);
+      fSet(d, xc + 9, 4, '#8a8a8a'); fSet(d, xc + 11, 6, '#6a6a6a'); // flee streaks
+    }
+    frames.push(d);
+  }
+  return frames;
+}
+function fStampZ(d, x, y, age) {
+  const c = age < 3 ? '#e8e8f0' : age < 6 ? '#9a9ab0' : '#5a5a72';
+  stampP(d, ['WWWW', '..W.', '.W..', 'WWWW'], x, y, { W: c });
+}
+
+/* ================= 9. cat nap ================= */
+const NAP_PAL = { O: '#ff9a2e', D: '#c9660e', T: '#ffc98a', K: '#141414' };
+const CURL_A = [ // curled, head right, 14x7
+  '....OOOOOO..O.',
+  '..OOOOOOOOOOO.',
+  '.OODOODOOODDO.',
+  '.ODOODOOOODOO.',
+  '.OOOOOOOOOOOO.',
+  '..TTOOOOOOOO..',
+  '...TTTTTTT....',
+];
+const CURL_B = [ // inhale: a touch taller
+  '....OOOOOO..O.',
+  '..OOOOOOOOOOO.',
+  '.OODOODOOODDO.',
+  '.ODOODOOOODOO.',
+  '.OODOODOOOOOO.',
+  '.OOOOOOOOOOOO.',
+  '..TTTTTTTTT...',
+];
+function catNap() {
+  const N = 20, frames = [];
+  const cx = 26;
+  for (let t = 0; t < N; t++) {
+    const d = blankFrame();
+    // night floor + rug
+    for (let y = G; y < px.h; y++) rect(d, 0, y, px.w, 1, y === G ? '#262b38' : '#1c2029');
+    rect(d, 20, G - 1, 26, 1, '#5b2a86');
+    fSet(d, 19, G - 1, '#c9c390'); fSet(d, 46, G - 1, '#c9c390');
+    // stars + moon
+    stampP(d, ['..WW.', '.WW..', 'WW...', 'WW...', '.WW..', '..WW.'], 62, 1, { W: '#c9c390' });
+    for (const [sx, sy, ph] of [[6, 2, 0], [14, 6, 2], [50, 3, 1], [57, 8, 3]])
+      fSet(d, sx, sy, (t % 4) === ph ? '#b9b9d8' : '#4a4a62');
+    // cat, breathing
+    const inhale = t % 4 >= 2;
+    const s = inhale ? CURL_B : CURL_A;
+    stampP(d, s, cx, G - 1 - s.length, NAP_PAL);
+    // ear twitch
+    if (t === 12 || t === 13) { fSet(d, cx + 12, G - 9, NAP_PAL.O); fSet(d, cx + 13, G - 9, NAP_PAL.O); }
+    // tail-tip flick
+    if (t === 16 || t === 17) { fSet(d, cx + 2, G - 2, NAP_PAL.T); fSet(d, cx + 1, G - 3, NAP_PAL.T); }
+    // rising Zzz from the head (right side)
+    for (const s0 of [0, 5, 10, 15]) {
+      const age = M(t - s0, 20);
+      if (age < 10) fStampZ(d, cx + 15 + Math.floor(age / 2), G - 9 - age, Math.floor(age / 1.4));
+    }
+    frames.push(d);
+  }
+  return frames;
+}
+
+/* ================= 10. puppy eyes ================= */
+const FACE_PAL = { N: '#d9a05e', D: '#7a4a1f', U: '#5e3a14', E: '#1c1006', B: '#141414', P: '#ff6fa5', W: '#ffffff' };
+const FACE = [ // 24x14, big pleading puppy face
+  '......NNNNNNNNNNNN......',
+  '....DDNNNNNNNNNNNNDD....',
+  '...DDDNNNNNNNNNNNNDDD...',
+  '..DDDDNUUUUNNNNUUUUNDDDD',
+  '..DDD.NEEEENNNNEEEEN.DDD',
+  '..DDD.NEEEENNNNEEEEN.DDD',
+  '..DDD.NEEEENNNNEEEEN.DDD',
+  '..DDD.NEEEENNNNEEEEN.DDD',
+  '..DDD.NNNNNNNNNNNNNN.DDD',
+  '...DD.NNNNNBBNNNNN.DD...',
+  '......NNNNNBBNNNNN......',
+  '......NNNNNNNNNNNN......',
+  '.......NNN.PP.NNN.......',
+  '........NNNNNNNN........',
+];
+const FACE_BLINK = FACE.map((l, i) =>
+  (i >= 4 && i <= 7) ? l.replace(/E/g, i === 6 ? 'U' : 'N') : l);
+function stampShear(d, lines, x0, y0, pal, s) {
+  const w = Math.max(...lines.map(l => l.length));
+  for (let y = 0; y < lines.length; y++) {
+    const line = lines[y];
+    for (let x = 0; x < line.length; x++) {
+      const ch = line[x];
+      if (ch === ' ' || ch === '.') continue;
+      const dy = Math.round(s * (x - w / 2));
+      fSet(d, x0 + x, y0 + y + dy, (pal && pal[ch]) || '#ffffff');
+    }
+  }
+}
+function puppyEyes() {
+  const N = 20, frames = [];
+  const x0 = Math.round((px.w - 24) / 2), y0 = 1;
+  const sArr = [0, 0, 0, 0, 0, -0.08, -0.16, -0.16, -0.16, -0.08, 0, 0, 0, 0, 0.08, 0.16, 0.16, 0.16, 0.08, 0];
+  const sparkPos = [[1, 1], [2, 1], [2, 2], [1, 2]];
+  for (let t = 0; t < N; t++) {
+    const d = blankFrame();
+    const sh = sArr[t];
+    const blink = (t === 11 || t === 12);
+    stampShear(d, blink ? FACE_BLINK : FACE, x0, y0, FACE_PAL, sh);
+    if (!blink) {
+      // twin eye sparkles, drifting around the pupils
+      const [spx, spy] = sparkPos[t % 4];
+      for (const ex of [7, 15]) {
+        const gx = x0 + ex + spx, gy0 = y0 + 4 + spy;
+        const dy = Math.round(sh * (ex + spx - 12));
+        fSet(d, gx, gy0 + dy, '#ffffff');
+        fSet(d, gx + 1, gy0 + dy + 1, '#b9c2d8');
+      }
+    }
+    // floating sparkle diamonds while head is tilted
+    if (Math.abs(sh) > 0.1 && t % 2 === 0) {
+      const dx0 = sh < 0 ? 58 : 8;
+      stampP(d, ['.W.', 'WWW', '.W.'], dx0, 3, { W: '#ffd60a' });
+      fSet(d, dx0 + 5, 9, '#ffffff');
+    }
+    frames.push(d);
+  }
+  return frames;
+}
+
+module.exports = {
+  'cat chase': catChase,
+  'yarn play': yarnPlay,
+  'shelf cat': shelfCat,
+  'cat stretch': catStretch,
+  'zoomies': zoomies,
+  'fetch': fetch,
+  'tail wag': tailWag,
+  'guard dog': guardDog,
+  'cat nap': catNap,
+  'puppy eyes': puppyEyes,
+};
+
+return module.exports; })(),
+  (function(){ const module = { exports: {} };
+
+
+const M = (a, b) => ((a % b) + b) % b;
+
+// stamp with a custom palette (letters -> hex). '.' and ' ' transparent.
+function stampP(d, lines, x0, y0, pal) {
+  for (let y = 0; y < lines.length; y++) {
+    const line = lines[y];
+    for (let x = 0; x < line.length; x++) {
+      const ch = line[x];
+      if (ch === ' ' || ch === '.') continue;
+      fSet(d, x0 + x, y0 + y, (pal && pal[ch]) || STAMP_COLORS[ch] || '#ffffff');
+    }
+  }
+}
+// shear stamp: bottom row stays, top rows shift by up to `shear`
+function stampSheared(d, lines, x0, y0, pal, shear) {
+  const H = lines.length;
+  for (let y = 0; y < H; y++) {
+    const off = Math.round(shear * (H - 1 - y) / (H - 1));
+    const line = lines[y];
+    for (let x = 0; x < line.length; x++) {
+      const ch = line[x];
+      if (ch === ' ' || ch === '.') continue;
+      fSet(d, x0 + x + off, y0 + y, (pal && pal[ch]) || STAMP_COLORS[ch] || '#ffffff');
+    }
+  }
+}
+function rect(d, x, y, w, h, c) {
+  for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) fSet(d, xx, yy, c);
+}
+function lineDraw(d, x0, y0, x1, y1, c) {
+  x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+  const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0);
+  const sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+  let err = dx + dy;
+  for (;;) {
+    fSet(d, x0, y0, c);
+    if (x0 === x1 && y0 === y1) break;
+    const e2 = 2 * err;
+    if (e2 >= dy) { err += dy; x0 += sx; }
+    if (e2 <= dx) { err += dx; y0 += sy; }
+  }
+}
+function shade(hex, f) {
+  const h = (v) => ('0' + Math.max(0, Math.min(255, Math.round(v))).toString(16)).slice(-2);
+  return '#' + h(parseInt(hex.slice(1, 3), 16) * f) + h(parseInt(hex.slice(3, 5), 16) * f) +
+    h(parseInt(hex.slice(5, 7), 16) * f);
+}
+function text(d, str, x, y, color) { stampP(d, textToLines(str), x, y, { '#': color }); }
+
+function drawFly(d, x, y, t) {
+  if (t % 2 === 0) { fSet(d, x - 1, y - 1, '#eef4fa'); fSet(d, x + 1, y - 1, '#eef4fa'); }
+  else { fSet(d, x - 1, y, '#b8c2cc'); fSet(d, x + 1, y, '#b8c2cc'); }
+  fSet(d, x, y, '#d4dde6');
+}
+
+/* ================= gecko walk ================= */
+const GEK_PAL = { G: '#3ed64b', D: '#1d9a37', Y: '#d8f77a', W: '#ffffff', K: '#101010' };
+const GEK_BODY = [
+  '....................GGGGG..',
+  '.GG................GGGGGGG.',
+  'G..G....GGGGGGGGG..GGWKGGG.',
+  'G..G..GGGGGGGGGGGGGGGGGGGG.',
+  '.GGGGGGGDDDDDDDDDGGGGGGGG..',
+  '.....GGGGGGGGGGGGGGGGGG....',
+];
+const GEK_LEGS_A = [
+  '......G...G.......G...G....',
+  '.....YY...YY.....YY...YY...',
+];
+const GEK_LEGS_B = [
+  '.......G...G.......G...G...',
+  '........YY..YY......YY..YY.',
+];
+function geckoWalk() {
+  const N = 24, frames = [];
+  const gy = px.h - 9, gx = 3;
+  const mx = gx + 25, my = gy + 3;                 // mouth
+  const fx0 = Math.round(px.w * 0.68), fy0 = Math.max(3, Math.round(px.h * 0.28));
+  const J = [[0, 0], [1, -1], [0, -1], [-1, 0]];   // fly hover jitter
+  for (let t = 0; t < N; t++) {
+    const d = blankFrame();
+    // night wall + ledge
+    rect(d, 0, 0, px.w, px.h, '#0b1220');
+    for (let y = 1; y < px.h; y += 5)
+      for (let x = 2; x < px.w; x += 9) fSet(d, x, y, '#17273a');
+    rect(d, 0, px.h - 1, px.w, 1, '#26374d');
+    const walking = t < 13 || t >= 20;
+    const sway = walking && (t % 4 >= 2) ? 1 : 0;
+    stampP(d, GEK_BODY, gx + sway, gy, GEK_PAL);
+    stampP(d, walking && t % 4 >= 2 ? GEK_LEGS_B : GEK_LEGS_A, gx, gy + 6, GEK_PAL);
+    // eyes closed while gulping
+    if (t === 18 || t === 19) {
+      fSet(d, gx + sway + 21, gy + 2, GEK_PAL.G); fSet(d, gx + sway + 22, gy + 2, GEK_PAL.D);
+    }
+    // fly
+    if (t < 15) {
+      const j = J[t % 4];
+      drawFly(d, fx0 + j[0], fy0 + j[1], t);
+    } else if (t >= 20) {
+      const fr = [0.8, 0.55, 0.3, 0.1][t - 20];
+      drawFly(d, fx0 + Math.round((px.w + 1 - fx0) * fr), fy0 + [2, -1, 1, 0][t - 20], t);
+    }
+    // tongue zap
+    const zap = { 13: 0, 14: 0.5, 15: 1, 16: 0.45 }[t];
+    if (zap !== undefined && zap > 0) {
+      const ix = mx + (fx0 - mx) * zap, iy = my + (fy0 - my) * zap;
+      lineDraw(d, mx, my, ix, iy, '#ff6fa5');
+      fSet(d, ix, iy, '#ff9dc0'); fSet(d, ix, iy - 1, '#ff9dc0');
+      if (t === 15 || t === 16) fSet(d, ix, iy - 1, '#aab2bb');   // carried fly
+      fSet(d, mx, my + 1, '#c23a63');                              // open mouth
+    }
+    if (t === 13) { fSet(d, mx, my, '#c23a63'); }                  // mouth opens
+    // gulp bulge
+    if (t === 17) rect(d, gx + 18, gy + 4, 2, 2, '#b7e94d');
+    if (t === 18) rect(d, gx + 16, gy + 5, 2, 1, '#b7e94d');
+    frames.push(d);
+  }
+  return frames;
+}
+
+/* ================= chameleon ================= */
+const CHAM_SEQ = ['#34c759', '#32d4de', '#3a7bff', '#bf5af2', '#ff6fa5', '#ff2d20', '#ff8c00', '#ffd60a'];
+const CHAM_BODY = [
+  '....................BB......',
+  '....................BBB.....',
+  '..BBB...............BBBBB...',
+  '.B...B..............BBBBBB..',
+  '.B.B.B....BBBBBBBBBBBWWKBB..',
+  '.B...BBBBBBBBBBBBBBBBBBBBBB.',
+  '..BBB...BBBDDDDDDDBBBBBBBB..',
+  '........BBBBBBBBBBBBBBBBB...',
+];
+const CHAM_LEGS_A = [
+  '.......B...B........B...B...',
+  '......BB...BB......BB...BB..',
+];
+const CHAM_LEGS_B = [
+  '.........B...B........B...B.',
+  '.........BB..BB.......BB..BB',
+];
+function chameleon() {
+  const N = 24, frames = [];
+  const cy = px.h - 3 - 10, cx = 2;
+  const mx = cx + 26, my = cy + 5;
+  const fx0 = Math.round(px.w * 0.83), fy0 = Math.max(3, Math.round(px.h * 0.25));
+  const J = [[0, 0], [-1, -1], [0, -1], [1, 0]];
+  for (let t = 0; t < N; t++) {
+    const d = blankFrame();
+    rect(d, 0, 0, px.w, px.h, '#07120b');
+    for (let y = 0; y < px.h; y += 4)
+      for (let x = 3; x < px.w; x += 11) fSet(d, x + (y % 8 ? 5 : 0), y, '#123920');
+    // branch
+    rect(d, 0, px.h - 2, px.w, 2, '#6b4a26');
+    for (let x = 0; x < px.w; x += 7) fSet(d, x, px.h - 1, '#452e15');
+    const body = CHAM_SEQ[Math.floor(t / 3)];
+    const pal = { B: body, D: shade(body, 0.45), W: '#ffffff', K: '#0a0a0a' };
+    const walking = t < 13 || t >= 18;
+    stampP(d, CHAM_BODY, cx, cy, pal);
+    stampP(d, walking && t % 4 >= 2 ? CHAM_LEGS_B : CHAM_LEGS_A, cx, cy + 8, pal);
+    // wandering turret eye (pupil drifts, locks on fly before the zap)
+    const pdx = (t >= 10 && t < 18) ? 1 : (t % 6 < 3 ? 0 : 1);
+    fSet(d, cx + 21 + pdx, cy + 4, '#0a0a0a');
+    if (pdx === 0) fSet(d, cx + 23, cy + 4, '#ffffff');
+    // fly
+    if (t < 15) {
+      const j = J[t % 4];
+      drawFly(d, fx0 + j[0], fy0 + j[1], t);
+    } else if (t >= 20) {
+      const fr = [0.75, 0.5, 0.25, 0.08][t - 20];
+      drawFly(d, fx0 + Math.round((px.w + 1 - fx0) * fr), fy0 + [1, -1, 1, 0][t - 20], t);
+    }
+    const zap = { 13: 0, 14: 0.55, 15: 1, 16: 0.4 }[t];
+    if (zap !== undefined && zap > 0) {
+      const ix = mx + (fx0 - mx) * zap, iy = my + (fy0 - my) * zap;
+      lineDraw(d, mx, my, ix, iy, '#ff6fa5');
+      fSet(d, ix, iy, '#ff9dc0'); fSet(d, ix, iy - 1, '#ff9dc0');
+      if (t === 15 || t === 16) fSet(d, ix, iy - 1, '#aab2bb');
+      fSet(d, mx, my + 1, '#c23a63');
+    }
+    if (t === 17) rect(d, cx + 22, cy + 6, 2, 2, shade(body, 1.4)); // gulp
+    frames.push(d);
+  }
+  return frames;
+}
+
+/* ================= iguana bob ================= */
+const IGU_PAL = { G: '#4fae3d', D: '#2e7a24', O: '#ff8c00', W: '#ffffff', K: '#101010' };
+const IGU_BODY = [
+  '...........O.O.O.O.O....',
+  '..........GGGGGGGGGGG...',
+  'GGG......GGGGGGGGGGGGG..',
+  '...GGGGGGGGGDDDDGGGGGGG.',
+  '.......GGGGGGGGGGGGGGGG.',
+  '........G..G.....G...G..',
+];
+const IGU_HEAD = [
+  '....O.O..',
+  '...GGGGG.',
+  '...GWKGGG',
+  'GGGGGGGGG',
+  'GGGGGGGG.',
+  'GG.OOOO..',
+  '....OO...',
+];
+function iguanaBob() {
+  const N = 16, frames = [];
+  const brY = px.h - 3;
+  const bx = Math.round(px.w * 0.26), by = brY - 6;
+  const hx = bx + 20, hy0 = by - 1;
+  const dy = [0, 0, 3, 0, 3, 0, 0, 0, 0, 1, 2, 3, 3, 2, 1, 0];
+  for (let t = 0; t < N; t++) {
+    const d = blankFrame();
+    rect(d, 0, 0, px.w, px.h, '#12203a');
+    // sun with shimmering rays
+    fStamp(d, STAMPS.sun, px.w - 11, 0);
+    if (t % 4 < 2) {
+      fSet(d, px.w - 13, 4, '#ffd60a'); fSet(d, px.w - 1, 4, '#ffd60a');
+      fSet(d, px.w - 7, 10, '#ffd60a');
+    }
+    // heat shimmer
+    for (const sx of [8, 14, 52]) {
+      const off = [0, 1, 2, 1][(t + sx) % 4];
+      fSet(d, sx, 9 - off, '#31435f'); fSet(d, sx, 11 - off, '#26364e');
+    }
+    // branch
+    rect(d, 0, brY, px.w, 2, '#6b4a26');
+    for (let x = 2; x < px.w; x += 6) fSet(d, x, brY + 1, '#452e15');
+    // iguana
+    stampP(d, IGU_BODY, bx, by, IGU_PAL);
+    const b = dy[t];
+    stampP(d, IGU_HEAD, hx, hy0 - b, IGU_PAL);
+    if (b >= 2) { fSet(d, hx + 5, hy0 - b + 7, '#ff8c00'); fSet(d, hx + 6, hy0 - b + 7, '#ff8c00'); }
+    if (t === 7) { fSet(d, hx + 4, hy0 + 2, IGU_PAL.G); fSet(d, hx + 5, hy0 + 2, IGU_PAL.D); }
+    frames.push(d);
+  }
+  return frames;
+}
+
+/* ================= this is fine ================= */
+const DOG_PAL = { T: '#d9a05b', E: '#8a5a24', C: '#f2e2c4', K: '#1c1208' };
+const DOG = [
+  '.EE.....EE.',
+  '.ETE...ETE.',
+  '.TTTTTTTTT.',
+  'TTTTTTTTTTT',
+  'TTKTTTTTKTT',
+  'TTTTCCCTTTT',
+  'TTTCCKKCCTT',
+  '.TTCCCCCTT.',
+  '.TTTTTTTTT.',
+  'TTTTTTTTTTT',
+  'TTTTTTTTTTT',
+  '.TT..T..TT.',
+];
+const MUG = ['WWWW.', 'WWWWW', 'WWWW.', 'WWWW.'];
+function thisIsFine() {
+  const N = 24, frames = [];
+  const dgx = Math.round(px.w * 0.28), dgy = px.h - 12;
+  const tbx = dgx + 14, tby = px.h - 5;
+  for (let t = 0; t < N; t++) {
+    const d = blankFrame();
+    rect(d, 0, 0, px.w, px.h, '#221109');
+    rect(d, 0, px.h - 1, px.w, 1, '#3a2413');
+    // flames on both sides (period 12 -> loops twice)
+    const ph = 2 * Math.PI * t / 12;
+    for (const [zx0, zx1] of [[0, 11], [px.w - 12, px.w - 1]]) {
+      for (let x = zx0; x <= zx1; x++) {
+        let h = 5 + Math.round(2.4 * Math.sin(x * 1.7 + ph)) + (((x * 3 + t * 5) % 4) === 0 ? 1 : 0);
+        if (h < 2) h = 2;
+        for (let i = 0; i < h; i++) {
+          const y = px.h - 1 - i;
+          fSet(d, x, y, i >= h - 2 ? '#ffd60a' : (i >= h / 2 ? '#ff8c00' : '#ff2d20'));
+        }
+        if ((x + t * 2) % 6 === 0) fSet(d, x, px.h - 2 - h, '#ffb84d'); // ember
+      }
+    }
+    // table + mug + steam
+    rect(d, tbx, tby, 8, 1, '#6b4a26');
+    rect(d, tbx + 1, tby + 1, 1, 3, '#452e15'); rect(d, tbx + 6, tby + 1, 1, 3, '#452e15');
+    stampP(d, MUG, tbx + 2, tby - 4, { W: '#f5f5f5' });
+    fSet(d, tbx + 3 + (Math.floor(t / 2) % 2), tby - 6, '#8d8d95');
+    fSet(d, tbx + 4 - (Math.floor(t / 2) % 2), tby - 8, '#5b5b63');
+    // calm dog
+    stampP(d, DOG, dgx, dgy, DOG_PAL);
+    // punchline: calm scene, then THIS IS, then FINE
+    const seg = Math.floor(t / 8) % 3;
+    if (seg === 1) text(d, 'THIS IS', Math.round(px.w / 2 - 21), 2, '#ffffff');
+    if (seg === 2) text(d, 'FINE', Math.round(px.w / 2 - 12), 2, '#ffffff');
+    frames.push(d);
+  }
+  return frames;
+}
+
+/* ================= doge ================= */
+const DOGE_PAL = { T: '#e2a648', C: '#f6e8c8', K: '#241a08' };
+const DOGE = [
+  '.TT.......TT.',
+  '.TTT.....TTT.',
+  '.TCTT...TTCT.',
+  '.TTTTTTTTTTT.',
+  'TTTTTTTTTTTTT',
+  'TTKKTTTTTKKTT',
+  'TTTTTTTTTTTTT',
+  'TCCTTTTTTTCCT',
+  'TCCCCTTTCCCCT',
+  '.TCCCKKCCCCT.',
+  '.TCCCCCCCCT..',
+  '..TTCCCCTT...',
+  '...TTTTTT....',
+];
+function doge() {
+  const N = 24, frames = [];
+  const phases = [
+    { words: [['WOW', 0.44, 3]], color: '#bf5af2' },
+    { words: [['SUCH', 0.36, 1], ['BUSY', 0.6, 9]], color: '#32d4de' },
+    { words: [['MUCH', 0.28, 1], ['WORK', 0.6, 8]], color: '#ffd60a' },
+  ];
+  const lvl = [0.35, 0.7, 1, 1, 1, 1, 0.7, 0.35];
+  for (let t = 0; t < N; t++) {
+    const d = blankFrame();
+    // sparse star dust
+    for (const [sx, sy, p] of [[0.3, 0.85, 3], [0.55, 0.2, 4], [0.75, 0.75, 3], [0.92, 0.35, 4], [0.25, 0.1, 4]]) {
+      const on = (t + Math.round(sx * 10)) % p !== 0;
+      fSet(d, Math.round(sx * (px.w - 1)), Math.round(sy * (px.h - 1)), on ? '#2e2a3a' : '#8d86a8');
+    }
+    const fy = 1 + (t % 12 < 6 ? 0 : 1);
+    stampP(d, DOGE, 2, fy, DOGE_PAL);
+    const ph = phases[Math.floor(t / 8)], f = lvl[t % 8];
+    for (const [w, fx, wy] of ph.words) text(d, w, Math.round(fx * px.w), wy, shade(ph.color, f));
+    frames.push(d);
+  }
+  return frames;
+}
+
+/* ================= popcat ================= */
+const POP_PAL = { W: '#e9e9f2', P: '#ff6fa5', K: '#141419' };
+const POP_CLOSED = [
+  '..WW..............WW...',
+  '..WWW............WWW...',
+  '..WPWW..........WWPW...',
+  '..WWWWWWWWWWWWWWWWW....',
+  '.WWWWWWWWWWWWWWWWWWW...',
+  '.WWKKWWWWWWWWWWWKKWW...',
+  'WWWKKWWWWWWWWWWWKKWWW..',
+  'WWWWWWWWWPPWWWWWWWWWW..',
+  'WWWWWWWWWWWWWWWWWWWWW..',
+  '.WWWWWWWKKKKKWWWWWWW...',
+  '.WWWWWWWWWWWWWWWWWWW...',
+  '..WWWWWWWWWWWWWWWWW....',
+  '...WWWWWWWWWWWWWWW.....',
+];
+const POP_OPEN = [
+  '..WW..............WW...',
+  '..WWW............WWW...',
+  '..WPWW..........WWPW...',
+  '..WWWWWWWWWWWWWWWWW....',
+  '.WWWWWWWWWWWWWWWWWWW...',
+  '.WWKKWWWWWWWWWWWKKWW...',
+  'WWWKKWWWWWWWWWWWKKWWW..',
+  'WWWWWWPPPPPPPPPWWWWWW..',
+  'WWWWWPKKKKKKKKKPWWWWW..',
+  '.WWWPKKKKKKKKKKKPWWW...',
+  '.WWWPKKKKKKKKKKKPWWW...',
+  '..WWPKKKKKKKKKKKPWW....',
+  '..WWWPKKKKKKKKKPWWW....',
+  '...WWWPPPPPPPPPWWWW....',
+  '.....WWWWWWWWWWW.......',
+];
+function popcat() {
+  const N = 16, frames = [];
+  const seq = 'CCOOCCOOCOCOCCOO';
+  const fx = Math.round((px.w - 23) / 2);
+  for (let t = 0; t < N; t++) {
+    const d = blankFrame();
+    const open = seq[t] === 'O';
+    rect(d, 0, 0, px.w, px.h, open ? '#1d1533' : '#110d1e');
+    // side beat ticks
+    for (const bx of [3, px.w - 4]) {
+      const hgt = open ? 6 : 3;
+      for (let i = 0; i < hgt; i++)
+        fSet(d, bx, px.h - 2 - i, open ? '#bf5af2' : '#453563');
+    }
+    if (open) stampP(d, POP_OPEN, fx, 1, POP_PAL);
+    else stampP(d, POP_CLOSED, fx, 2, POP_PAL);
+    // pop emphasis sparks on the C->O transition
+    if (open && seq[M(t - 1, N)] === 'C') {
+      fSet(d, fx - 2, 9, '#ff6fa5'); fSet(d, fx + 24, 9, '#ff6fa5');
+      fSet(d, fx - 3, 12, '#ffffff'); fSet(d, fx + 25, 12, '#ffffff');
+    }
+    frames.push(d);
+  }
+  return frames;
+}
+
+/* ================= banana dance ================= */
+const BAN_PAL = { Y: '#ffd60a', S: '#d9a51a', K: '#5c4014', D: '#8a6420', W: '#ffffff' };
+const BAN = [
+  '.......KK..',
+  '.....YYYY..',
+  '....YYYYYY.',
+  '...YYYYYYS.',
+  '..YYYYYYS..',
+  '..YKYYKYS..',
+  'W.YYYYYYS.W',
+  '.WYKYYKYSW.',
+  '..YYKKYYS..',
+  '..YYYYYS...',
+  '...YYYYS...',
+  '....YYYS...',
+  '.....DDD...',
+];
+function bananaDance() {
+  const N = 12, frames = [];
+  const bx = Math.round((px.w - 11) / 2), byBase = px.h - 2 - 13;
+  const shearSeq = [-3, -3, 0, 3, 3, 0, -3, -3, 0, 3, 3, 0];
+  const tiles = ['#3a7bff', '#bf5af2', '#32d4de', '#ff6fa5'];
+  for (let t = 0; t < N; t++) {
+    const d = blankFrame();
+    rect(d, 0, 0, px.w, px.h, '#0d0d16');
+    // disco floor
+    for (let x = 0; x < px.w; x++) {
+      const c = shade(tiles[(Math.floor(x / 6) + Math.floor(t / 3)) % 4], 0.55);
+      fSet(d, x, px.h - 2, c); fSet(d, x, px.h - 1, shade(c, 0.6));
+    }
+    // sparkles
+    if (t % 3 === 0) { fSet(d, 7, 3, '#ffffff'); fSet(d, px.w - 14, 9, '#ffd60a'); }
+    if (t % 4 === 2) { fSet(d, 14, 8, '#32d4de'); fSet(d, px.w - 6, 4, '#ff6fa5'); }
+    if (t % 3 === 1) { fSet(d, px.w - 9, 12, '#bf5af2'); fSet(d, 4, 11, '#3a7bff'); }
+    const sh = shearSeq[t];
+    const by = byBase - (sh === 0 ? 1 : 0);
+    stampSheared(d, BAN, bx, by, BAN_PAL, sh);
+    frames.push(d);
+  }
+  return frames;
+}
+
+/* ================= crab rave ================= */
+const CRAB_PAL = { R: '#ff4030', O: '#ffb0a0', W: '#ffffff', K: '#101010' };
+const CRAB_U = [
+  '.RR....W.....W....RR.',
+  'RR.R...K.....K...R.RR',
+  '.RRR...R.....R...RRR.',
+  '...RRRRRRRRRRRRRRR...',
+  '..RRRRRRRRRRRRRRRRR..',
+  '..RRORRRRRRRRRRORR...',
+  '...RRRRRRRRRRRRRR....',
+  '....R..R.....R..R....',
+  '...R..R.......R..R...',
+];
+const CRAB_D = [
+  '.......W.....W.......',
+  '.......K.....K.......',
+  '.......R.....R.......',
+  '...RRRRRRRRRRRRRRR...',
+  'RR.RRRRRRRRRRRRRRR.RR',
+  'RRR.RRORRRRRRRORR.RRR',
+  '....RRRRRRRRRRRRR....',
+  '....R..R.....R..R....',
+  '...R..R.......R..R...',
+];
+function crabRave() {
+  const N = 16, frames = [];
+  const beatCols = [0.08, 0.3, 0.7, 0.92].map(f => Math.round(f * (px.w - 1)));
+  const beatColors = ['#bf5af2', '#32d4de', '#34c759', '#ffd60a'];
+  for (let t = 0; t < N; t++) {
+    const d = blankFrame();
+    rect(d, 0, 0, px.w, px.h, '#0d0a1f');
+    // beat light bars
+    const beatIdx = Math.floor(t / 4), pha = t % 4;
+    if (pha < 2) {
+      const c = beatColors[beatIdx];
+      for (const bx of beatCols)
+        for (let y = 0; y < px.h - 3; y++)
+          fSet(d, bx, y, pha === 0 ? c : shade(c, 0.35));
+    }
+    // sand
+    for (let y = px.h - 2; y < px.h; y++)
+      for (let x = 0; x < px.w; x++)
+        fSet(d, x, y, (x * 7 + y) % 9 === 0 ? '#8a6b30' : '#b5924a');
+    // crab bounce + sway
+    const cx = Math.round((px.w - 21) / 2 + 7 * Math.sin(2 * Math.PI * t / N));
+    const up = Math.floor(t / 2) % 2 === 0;
+    const cy = px.h - 2 - 9 + (t % 2);
+    stampP(d, up ? CRAB_U : CRAB_D, cx, cy, CRAB_PAL);
+    frames.push(d);
+  }
+  return frames;
+}
+
+/* ================= stonks ================= */
+const MAN_PAL = { H: '#c9ced6', K: '#23262e', W: '#e8e8e8', R: '#ff2d20' };
+const STONK_MAN = [
+  '..HHHH...',
+  '.HHHHHH..',
+  '.HHHHHH..',
+  '.HHHHHH..',
+  '..HHHH...',
+  '.KKWWKK..',
+  'KKKWRWKKK',
+  'KKKWRWKKK',
+  'KKKKRKKKK',
+  'KKKKKKKKK',
+  'KKK...KKK',
+];
+function stonks() {
+  const N = 24, frames = [];
+  const P = [[0.16, 0.95], [0.25, 0.72], [0.32, 0.82], [0.4, 0.58], [0.46, 0.68],
+    [0.54, 0.42], [0.6, 0.52], [0.68, 0.28], [0.74, 0.4], [0.83, 0.18], [0.97, 0.05]];
+  const pts = P.map(([fx, fy]) => [Math.round(fx * px.w), Math.round(fy * (px.h - 1))]);
+  const x0 = pts[0][0], x1 = pts[pts.length - 1][0];
+  for (let t = 0; t < N; t++) {
+    const d = blankFrame();
+    rect(d, 0, 0, px.w, px.h, '#0c1424');
+    for (let x = 0; x < px.w; x += Math.round(px.w / 6)) rect(d, x, 0, 1, px.h, '#16233a');
+    for (let y = 0; y < px.h; y += Math.round(px.h / 4)) rect(d, 0, y, px.w, 1, '#16233a');
+    // progressive jagged line
+    const reveal = Math.min(1, (t + 1) / 18);
+    const xmax = x0 + (x1 - x0) * reveal;
+    let tip = pts[0];
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const [ax, ay] = pts[i], [bx, by] = pts[i + 1];
+      if (bx <= xmax) {
+        lineDraw(d, ax, ay, bx, by, '#ff8c00');
+        lineDraw(d, ax, ay - 1, bx, by - 1, '#c96a00');
+        tip = [bx, by];
+      } else if (ax < xmax) {
+        const f = (xmax - ax) / (bx - ax);
+        const iy = ay + (by - ay) * f;
+        lineDraw(d, ax, ay, xmax, iy, '#ff8c00');
+        lineDraw(d, ax, ay - 1, xmax, iy - 1, '#c96a00');
+        tip = [Math.round(xmax), Math.round(iy)];
+        break;
+      }
+    }
+    // arrow at the tip
+    const [tx, ty] = tip;
+    fSet(d, tx, ty - 2, '#ffd60a'); fSet(d, tx + 1, ty - 2, '#ffd60a');
+    fSet(d, tx + 1, ty - 3, '#ffd60a'); fSet(d, tx, ty - 3, '#ffb84d');
+    if (t < 18 && t % 3 === 0) fSet(d, tx + 1, ty - 5, '#ffffff');
+    // suit guy
+    const my0 = px.h - 11;
+    stampP(d, STONK_MAN, 1, my0, MAN_PAL);
+    // STONKS pop (+ triumphant fist)
+    if (t >= 18 && t !== 22) {
+      const c = t === 18 ? '#ffffff' : '#ff8c00';
+      const sx = Math.round(px.w * 0.36);
+      rect(d, sx - 2, 1, 37, 9, '#0d1526');
+      text(d, 'STONKS', sx + 1, 3, '#000000');
+      text(d, 'STONKS', sx, 2, c);
+    }
+    if (t >= 18) {
+      fSet(d, 10, my0 + 5, '#23262e'); fSet(d, 11, my0 + 4, '#23262e');
+      fSet(d, 12, my0 + 3, '#c9ced6'); fSet(d, 12, my0 + 2, '#c9ced6');
+    }
+    frames.push(d);
+  }
+  return frames;
+}
+
+module.exports = {
+  'gecko walk': geckoWalk,
+  'chameleon': chameleon,
+  'iguana bob': iguanaBob,
+  'this is fine': thisIsFine,
+  'doge': doge,
+  'popcat': popcat,
+  'banana dance': bananaDance,
+  'crab rave': crabRave,
+  'stonks': stonks,
+};
+
+return module.exports; })()
+);
 function gridToFrame(lines){
   const d = new Uint8ClampedArray(px.w * px.h * 4);
   for (let i = 3; i < d.length; i += 4) d[i] = 255;
@@ -4947,6 +6565,93 @@ $('#btnAnimPreview').onclick = () => {
     i = (i + 1) % frames.length;
   }, Number($('#animFps').value));
 };
+/* ---- weather for the clock-break card (Open-Meteo: keyless, CORS-open) ---- */
+let wx = store.get('wx', null);          /* {name, lat, lon, units} */
+let wxNow = store.get('wxNow', null);    /* {temp, code, at} */
+let wxFetching = false;
+const WX_ICONS = {
+  sun:      ['....Y....','Y...Y...Y','.Y.YYY.Y.','..YYYYY..','YYYYYYYYY','..YYYYY..','.Y.YYY.Y.','Y...Y...Y'],
+  partsun:  ['.YY......','YYYY.....','.YYWWWW..','..WWWWWW.','.WWWWWWWW','WWWWWWWWW','.WWWWWWW.','.........'],
+  cloud:    ['...WWW...','..WWWWW..','.WWWWWWW.','WWWWWWWWW','WWWWWWWWW','.WWWWWWW.','.........','.........'],
+  fog:      ['.KKKKKKK.','.........','KKKKKKKKK','.........','.KKKKKKK.','.........','KKKKKKKKK','.........'],
+  rain:     ['..WWWWW..','.WWWWWWW.','WWWWWWWWW','.WWWWWWW.','.B..B..B.','B..B..B..','.B..B..B.','.........'],
+  snow:     ['..WWWWW..','.WWWWWWW.','WWWWWWWWW','.WWWWWWW.','.W..W..W.','W..W..W..','.W..W..W.','.........'],
+  storm:    ['..WWWWW..','.WWWWWWW.','WWWWWWWWW','.WWWWWWW.','...YY....','..YYY....','...YY....','...Y.....'],
+};
+function wxCodeInfo(code){
+  if (code === 0) return { icon: 'sun', label: 'CLEAR' };
+  if (code <= 2) return { icon: 'partsun', label: 'PART SUN' };
+  if (code === 3) return { icon: 'cloud', label: 'CLOUDY' };
+  if (code === 45 || code === 48) return { icon: 'fog', label: 'FOG' };
+  if (code >= 51 && code <= 57) return { icon: 'rain', label: 'DRIZZLE' };
+  if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return { icon: 'rain', label: 'RAIN' };
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return { icon: 'snow', label: 'SNOW' };
+  if (code >= 95) return { icon: 'storm', label: 'STORM' };
+  return { icon: 'cloud', label: '' };
+}
+function wxStatusRender(){
+  const el = $('#wxStatus');
+  if (!wx){ el.textContent = 'no location set — clock card shows time + date only'; return; }
+  let s = wx.name;
+  if (wxNow){
+    const info = wxCodeInfo(wxNow.code);
+    s += ' · ' + Math.round(wxNow.temp) + '°' + (wx.units === 'celsius' ? 'C' : 'F') + ' ' + info.label.toLowerCase();
+    s += ' · updated ' + Math.max(0, Math.round((Date.now() - wxNow.at) / 60000)) + 'm ago';
+  }
+  el.textContent = s;
+}
+async function wxRefresh(force){
+  if (!wx || wxFetching) return;
+  if (!force && wxNow && Date.now() - wxNow.at < 15 * 60000) return;
+  wxFetching = true;
+  try {
+    const u = 'https://api.open-meteo.com/v1/forecast?latitude=' + wx.lat + '&longitude=' + wx.lon +
+      '&current=temperature_2m,weather_code&temperature_unit=' + (wx.units || 'fahrenheit');
+    const r = await fetch(u);
+    const j = await r.json();
+    if (j.current){
+      wxNow = { temp: j.current.temperature_2m, code: j.current.weather_code, at: Date.now() };
+      store.set('wxNow', wxNow);
+      wxStatusRender();
+    }
+  } catch(e){ /* offline or blocked — card just shows time+date */ }
+  wxFetching = false;
+}
+$('#btnWxSet').onclick = async () => {
+  const q = $('#wxLoc').value.trim();
+  if (!q){ wx = null; wxNow = null; store.set('wx', null); store.set('wxNow', null); wxStatusRender(); return toast('Weather off', 'ok'); }
+  $('#wxStatus').textContent = 'looking up “' + q + '”…';
+  try {
+    /* Open-Meteo matches a place NAME — try the full query, then the part before a
+       comma, then progressively fewer trailing words ("Riverside California" → "Riverside") */
+    const tries = [q];
+    if (q.includes(',')) tries.push(q.split(',')[0].trim());
+    const words = q.split(/\s+/);
+    for (let k = words.length - 1; k >= 1; k--) tries.push(words.slice(0, k).join(' '));
+    let g = null;
+    for (const t of [...new Set(tries)]){
+      const r = await fetch('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(t) + '&count=1&language=en&format=json');
+      const j = await r.json();
+      if (j.results && j.results.length){ g = j.results[0]; break; }
+    }
+    if (!g){ $('#wxStatus').textContent = 'not found: ' + q; return toast('Location not found', 'err'); }
+    wx = { name: g.name + (g.admin1 ? ', ' + g.admin1 : ''), lat: g.latitude, lon: g.longitude, units: $('#wxUnits').value };
+    store.set('wx', wx); wxNow = null;
+    await wxRefresh(true);
+    toast('Weather: ' + wx.name, 'ok');
+  } catch(e){ $('#wxStatus').textContent = 'lookup failed (offline?)'; toast('Geocoding failed: ' + e.message, 'err'); }
+};
+$('#wxUnits').onchange = () => { if (wx){ wx.units = $('#wxUnits').value; store.set('wx', wx); wxNow = null; wxRefresh(true); } };
+async function wxUploadIcon(target){
+  if (!wxNow) return false;
+  const grid = WX_ICONS[wxCodeInfo(wxNow.code).icon];
+  const cv = document.createElement('canvas');
+  drawGridOn(cv, grid, 1);
+  const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
+  const up = await uploadXhr('POST', '/api/assets/upload', { application_name: 'busy_anim', file: 'wx.png' }, blob, null);
+  return up.ok;
+}
+
 /* ---- rotation playlist ---- */
 const rotation = { on: false, list: [], idx: 0, timer: null };
 function rotSel(){ return store.get('rotSel', []); }
@@ -4983,6 +6688,39 @@ async function startRotation(names){
   toast('Rotating ' + names.length + ' animation' + (names.length > 1 ? 's' : '') + ' — switching every ' + ($('#rotDwell').selectedOptions[0].textContent), 'ok');
 }
 function rotCountRender(){ $('#rotCount').textContent = '(' + rotSel().length + ')'; }
+async function rotSkip(dir){
+  if (!rotation.on || !rotation.list.length) return;
+  if (rotation.timer) rotation.timer.stop();
+  /* nextRotation advances by +1, so -2 rewinds to the previous item */
+  rotation.idx = (rotation.idx + (dir < 0 ? -2 : 0) + 2 * rotation.list.length) % rotation.list.length;
+  await nextRotation();
+  rotation.timer = bgInterval(nextRotation, Number($('#rotDwell').value)); /* manual skip restarts the dwell */
+}
+$('#btnRotNext').onclick = () => rotSkip(1);
+$('#btnRotPrev').onclick = () => rotSkip(-1);
+$('#npNext').onclick = e => { e.stopPropagation(); rotSkip(1); };
+/* scroll-to-skip: mouse wheel over the now-playing chip, ←/→ in the Animations
+   section. (The bar's physical wheel can't do this — fw 1.1.1 exposes no input
+   events to clients; see the firmware issue write-up.) */
+let rotSkipAt = 0;
+function rotSkipDebounced(dir){
+  if (!rotation.on) return;
+  const now = Date.now();
+  if (now - rotSkipAt < 350) return;
+  rotSkipAt = now;
+  rotSkip(dir);
+}
+$('#npChip').addEventListener('wheel', e => {
+  if (!rotation.on) return;
+  e.preventDefault();
+  rotSkipDebounced(e.deltaY > 0 || e.deltaX > 0 ? 1 : -1);
+}, { passive: false });
+document.addEventListener('keydown', e => {
+  if (currentSection !== 'anims' || !rotation.on) return;
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
+  if (e.key === 'ArrowRight'){ e.preventDefault(); rotSkipDebounced(1); }
+  if (e.key === 'ArrowLeft'){ e.preventDefault(); rotSkipDebounced(-1); }
+});
 $('#btnRotSel').onclick = () => startRotation(rotSel());
 $('#btnRotAll').onclick = () => startRotation(animCatalog().map(c => c.name));
 $('#btnRotClear').onclick = () => { store.set('rotSel', []); rotCountRender(); buildAnimGallery(); };
@@ -5034,14 +6772,26 @@ async function animPlay(opts){
           const d2 = new Date();
           const hh = pad2(d2.getHours()) + ':' + pad2(d2.getMinutes());
           const date = ['SUN','MON','TUE','WED','THU','FRI','SAT'][d2.getDay()] + ' ' + (d2.getMonth() + 1) + '/' + d2.getDate();
-          api('POST', '/api/display/draw', { json: { application_name: 'busy_anim', priority: 55, elements: [
+          const els2 = [
             { id: 'kbg', type: 'rectangle', x: 0, y: 0, width: fw, height: fh, fill: 'solid',
               fill_colors: ['#000000FF'], border_width: 0, display: target, timeout: 6 },
             { id: 'ktime', type: 'text', text: hh, font: 'large', color: '#FFFFFFFF',
               x: 3, y: Math.floor(fh / 2), align: 'mid_left', display: target, timeout: 6 },
-            { id: 'kdate', type: 'text', text: date, font: 'small', color: '#9A9DA6FF',
-              x: fw - 2, y: Math.floor(fh / 2), align: 'mid_right', display: target, timeout: 6 },
-          ] }, probe: true });
+          ];
+          const haveWx = wx && wxNow && Date.now() - wxNow.at < 60 * 60000;
+          if (haveWx){
+            /* date top-right, temp + icon bottom-right */
+            els2.push({ id: 'kdate', type: 'text', text: date, font: 'small', color: '#9A9DA6FF',
+              x: fw - 1, y: 1, align: 'top_right', display: target, timeout: 6 });
+            els2.push({ id: 'ktemp', type: 'text', text: String(Math.round(wxNow.temp)) + (wx.units === 'celsius' ? 'C' : 'F'),
+              font: 'small', color: '#FFFFFFFF', x: fw - 1, y: fh - 1, align: 'bottom_right', display: target, timeout: 6 });
+            if (animWxIconOk) els2.push({ id: 'kwx', type: 'image', path: 'wx.png',
+              x: fw - 26, y: fh - 9, display: target, timeout: 6 });
+          } else {
+            els2.push({ id: 'kdate', type: 'text', text: date, font: 'small', color: '#9A9DA6FF',
+              x: fw - 2, y: Math.floor(fh / 2), align: 'mid_right', display: target, timeout: 6 });
+          }
+          api('POST', '/api/display/draw', { json: { application_name: 'busy_anim', priority: 55, elements: els2 }, probe: true });
         }
         return;
       }
@@ -5054,6 +6804,9 @@ async function animPlay(opts){
         animLastBreak = now; animBreakUntil = now + 15000; animClockDrawn = 0;
         animStatusSet('clock break (15 s) · ' + animName, true);
         api('DELETE', '/api/display/draw', { query: { application_name: 'busy_anim' }, probe: true });
+        wxRefresh(false);
+        animWxIconOk = false;
+        if (wx && wxNow) wxUploadIcon(target).then(ok => { animWxIconOk = ok; animClockDrawn = 0; });
         return;
       }
     }
@@ -5103,6 +6856,7 @@ function npUpdate(){
     $('#npText').textContent = (rotation.on ? '🔁 ' : '▶ ') + (animName || 'animation');
     chip.style.display = 'flex'; chip.dataset.kind = 'anim';
   } else chip.style.display = 'none';
+  $('#npNext').style.display = chip.dataset.kind === 'anim' && rotation.on && chip.style.display !== 'none' ? '' : 'none';
 }
 $('#npChip').onclick = () => setSection($('#npChip').dataset.kind === 'meet' ? 'quick' : 'anims');
 $('#npStop').onclick = e => {
@@ -5234,6 +6988,8 @@ function thumbStep(){
 sectionHooks.anims = {
   enter(){
     buildAnimGallery(); framesRender(); rotCountRender();
+    if (wx){ $('#wxLoc').value = wx.name; $('#wxUnits').value = wx.units || 'fahrenheit'; }
+    wxStatusRender(); wxRefresh(false);
     thumbTimer = setInterval(thumbStep, 300); thumbStep();
   },
   leave(){ clearInterval(thumbTimer); thumbTimer = null; }
@@ -5353,6 +7109,24 @@ const KEYMAP = { arrowup: 'up', arrowdown: 'down', enter: 'ok', backspace: 'back
 document.addEventListener('keydown', e => {
   if ($('#mirror').classList.contains('show')){ if (e.key === 'Escape') mirrorClose(); return; }
   if (e.key === 'Escape' && $('#modalBack').classList.contains('show')) return $('#modalCancel').click();
+  if (currentSection === 'games' && game){
+    const t2 = document.activeElement && document.activeElement.tagName;
+    if (t2 !== 'INPUT' && t2 !== 'TEXTAREA'){
+      if (game.over && (e.key === ' ' || e.key === 'Enter')){ e.preventDefault(); gameStart(game.kind); return; }
+      if (game.kind === 'snake'){
+        const dirs = { ArrowUp: [0,-1], ArrowDown: [0,1], ArrowLeft: [-1,0], ArrowRight: [1,0] };
+        if (dirs[e.key]){
+          e.preventDefault();
+          const d = dirs[e.key];
+          if (!(d[0] === -game.dir[0] && d[1] === -game.dir[1])) game.nextDir = d;
+          return;
+        }
+      } else if (game.kind === 'pong'){
+        if (e.key === 'ArrowUp'){ e.preventDefault(); game.p1 = Math.max(0, game.p1 - 2); return; }
+        if (e.key === 'ArrowDown'){ e.preventDefault(); game.p1 = Math.min(11, game.p1 + 2); return; }
+      }
+    }
+  }
   if (currentSection !== 'input') return;
   const t = document.activeElement && document.activeElement.tagName;
   if (t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT') return;
@@ -5389,6 +7163,763 @@ $('#btnMirror').onclick = () => {
 };
 $('#mirror').onclick = mirrorClose;
 sectionHooks.console = { enter(){ renderReqLog(); } };
+
+/* ================= NIGHT MODE ================= */
+let nn = store.get('night', null); /* {mode, until(0=manual), prevBri, sched:false} */
+function nnBadge(){
+  const on = !!nn;
+  $('#nnState').textContent = on ? (nn.sched ? 'sleeping (schedule)' : 'sleeping') : ($('#nnSched') && $('#nnSched').checked ? 'scheduled' : 'off');
+  $('#nnState').className = 'badge ' + (on ? 'amber' : ($('#nnSched') && $('#nnSched').checked ? 'green' : 'gray'));
+}
+async function nnApply(mode, minutes, fromSched){
+  const untilMs = minutes > 0 ? Date.now() + minutes * 60000 : 0;
+  /* keep the ORIGINAL pre-night brightness when re-applying — never save an already-dimmed value */
+  let prevBri = nn ? nn.prevBri : 'auto';
+  if (!nn){
+    const b = await api('GET', '/api/display/brightness', { probe: true });
+    if (b.ok && b.data.value != null) prevBri = String(b.data.value);
+  }
+  /* fw 1.1.1 accepts the brightness API but it visibly does nothing, and apps don't
+     composite (highest priority owns the whole screen) — so night mode OWNS both
+     displays at priority 94 and dims by drawing: black pixels = LEDs off */
+  if (nn) await api('DELETE', '/api/display/draw', { query: { application_name: 'busy_night' }, probe: true }); /* mode change: drop previous night elements */
+  const glow = Math.max(1, Math.min(50, Number($('#nnDim').value) || 12));
+  if (mode !== 'msg')
+    await api('POST', '/api/display/brightness', { query: { value: mode === 'off' ? '0' : String(glow) }, probe: true });
+  const tmo = minutes > 0 ? Math.min(minutes * 60 + 60, 43200) : 43200;
+  const ch = Math.max(10, Math.round(glow * 2.2));
+  const dimHex = '#' + [ch, ch, Math.min(255, ch + 14)].map(v => v.toString(16).padStart(2, '0').toUpperCase()).join('') + 'FF';
+  const els = [
+    { id: 'a1', type: 'rectangle', x: 0, y: 0, width: 72, height: 16, fill: 'solid', fill_colors: ['#000000FF'], border_width: 0, display: 'front', timeout: tmo },
+    { id: 'a2', type: 'rectangle', x: 0, y: 0, width: 80, height: 80, fill: 'solid', fill_colors: ['#000000FF'], border_width: 0, display: 'back', timeout: tmo },
+  ];
+  if (mode === 'dim')
+    els.push({ id: 'c', type: 'text', text: nnClockText(), font: 'bold', color: dimHex, x: 36, y: 8, align: 'center', display: 'front', timeout: tmo });
+  if (mode === 'msg' || mode === 'dimmsg'){
+    const text = asciiOnly($('#nnMsg').value) || 'GOOD NIGHT';
+    const col = mode === 'msg' ? '#8090C0FF' : dimHex;
+    const cv = document.createElement('canvas');
+    drawGridOn(cv, STAMPS.moon, 1);
+    const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
+    const up = await uploadXhr('POST', '/api/assets/upload', { application_name: 'busy_night', file: 'moon.png' }, blob, null);
+    if (up.ok) els.push({ id: 'm', type: 'image', path: 'moon.png', x: 2, y: 4, display: 'front', timeout: tmo });
+    els.push({ id: 't', type: 'text', text, font: 'bold', color: col,
+      x: 13, y: 8, align: 'mid_left', display: 'front', timeout: tmo,
+      width: 58, scroll_rate: 1200, scroll_start_delay: 1000, scroll_repeat_delay: 3000 });
+  }
+  await api('POST', '/api/display/draw', { json: { application_name: 'busy_night', priority: 94, elements: els }, probe: true });
+  nn = { mode, until: untilMs, prevBri, sched: !!fromSched, tmo, dimHex };
+  store.set('night', nn);
+  nnBadge();
+}
+function nnClockText(){
+  const d = new Date();
+  return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+}
+async function nnEnd(quiet){
+  if (!nn) return;
+  await api('POST', '/api/display/brightness', { query: { value: nn.prevBri || 'auto' }, probe: true });
+  await api('DELETE', '/api/display/draw', { query: { application_name: 'busy_night' }, probe: true });
+  nn = null; store.set('night', null);
+  nnBadge();
+  if (tkTimer){ tkIdx = Math.max(0, tkIdx - 1); tkTick(); } /* repaint the ticker right away */
+  if (!quiet) toast('Good morning — display restored', 'ok');
+}
+function nnInWindow(){
+  if (!$('#nnSched').checked) return false;
+  const from = $('#nnFrom').value, to = $('#nnTo').value;
+  if (!from || !to) return false;
+  const now = new Date(), hhmm = pad2(now.getHours()) + ':' + pad2(now.getMinutes());
+  return from <= to ? (hhmm >= from && hhmm < to) : (hhmm >= from || hhmm < to);
+}
+setInterval(() => {
+  if (nn && nn.until && Date.now() > nn.until){ nnEnd(); return; }
+  if (nn && nn.sched && !nnInWindow()){ nnEnd(); return; }
+  if (!nn && nnInWindow()){ nnApply($('#nnMode').value, 0, true); toast('Night mode (schedule) — sleep well', 'ok'); }
+  if (nn && nn.mode === 'dim')
+    api('POST', '/api/display/draw', { json: { application_name: 'busy_night', priority: 94, elements: [
+      { id: 'c', type: 'text', text: nnClockText(), font: 'bold', color: nn.dimHex || '#20202EFF', x: 36, y: 8, align: 'center', display: 'front', timeout: nn.tmo || 43200 },
+    ] }, probe: true });
+}, 30000);
+$('#btnNnStart').onclick = async () => {
+  await nnApply($('#nnMode').value, Number($('#nnDur').value), false);
+  store.set('nightCfg', { mode: $('#nnMode').value, dim: $('#nnDim').value, msg: $('#nnMsg').value, sched: $('#nnSched').checked, from: $('#nnFrom').value, to: $('#nnTo').value });
+  toast('Night mode on' + (Number($('#nnDur').value) ? ' for ' + $('#nnDur').selectedOptions[0].textContent : ''), 'ok');
+};
+$('#btnNnEnd').onclick = () => nnEnd();
+$('#nnSched').onchange = () => {
+  store.set('nightCfg', { mode: $('#nnMode').value, dim: $('#nnDim').value, msg: $('#nnMsg').value, sched: $('#nnSched').checked, from: $('#nnFrom').value, to: $('#nnTo').value });
+  nnBadge();
+};
+
+/* ================= TICKER ================= */
+let tkTimer = null, tkIdx = 0, tkPrices = {}, tkPricesAt = 0, tkLast = {};
+function tkConfigSave(){
+  store.set('ticker', { msgs: $('#tkMsgs').value, crypto: $('#tkCrypto').checked, syms: $('#tkSyms').value, every: $('#tkEvery').value });
+}
+async function tkFetchPrices(){
+  if (!$('#tkCrypto').checked) return;
+  if (Date.now() - tkPricesAt < 120000) return;
+  tkPricesAt = Date.now();
+  const syms = $('#tkSyms').value.split(',').map(s => s.trim().toUpperCase()).filter(Boolean).slice(0, 6);
+  for (const s of syms){
+    try {
+      const r = await fetch('https://api.coinbase.com/v2/prices/' + s + '-USD/spot');
+      const j = await r.json();
+      if (j.data && j.data.amount){
+        const v = parseFloat(j.data.amount);
+        const dir = tkLast[s] ? (v > tkLast[s] ? ' +' : v < tkLast[s] ? ' -' : '') : '';
+        tkLast[s] = v;
+        tkPrices[s] = s + ' $' + (v >= 1000 ? Math.round(v).toLocaleString('en-US') : v.toFixed(2)) + dir;
+      }
+    } catch(e){ /* offline — keep last */ }
+  }
+}
+function tkItems(){
+  const msgs = $('#tkMsgs').value.split('\n').map(s => asciiOnly(s)).filter(Boolean);
+  const items = [...msgs];
+  if ($('#tkCrypto').checked) items.push(...Object.values(tkPrices).map(p => p.replace(/[^\x20-\x7E]/g, '')));
+  return items;
+}
+const tkUploaded = new Set();
+let tkAnimTimer = null, tkAnimState = null;
+function tkAllStamps(){
+  const flat = {};
+  for (const pack of Object.values(stampPacks())) Object.assign(flat, pack);
+  return flat;
+}
+function tkAllAnims(){
+  const flat = Object.assign({}, ANIMS);
+  for (const pack of Object.values(ANIM_PACKS_EXTRA)) Object.assign(flat, pack);
+  return flat;
+}
+function tkSafe(n){ return n.replace(/[^a-zA-Z0-9._-]/g, '_'); }
+async function tkUploadGrid(lines, file){
+  if (tkUploaded.has(file)) return true;
+  const cv = document.createElement('canvas');
+  drawGridOn(cv, lines, 1);
+  const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
+  const up = await uploadXhr('POST', '/api/assets/upload', { application_name: 'busy_ticker', file }, blob, null);
+  if (up.ok) tkUploaded.add(file);
+  return up.ok;
+}
+function tkParse(line){
+  const out = { color: '#FFFFFFFF', pre: [], post: [], text: line };
+  const cm = line.match(/^#([0-9a-fA-F]{6})\s+/);
+  if (cm){ out.color = ('#' + cm[1] + 'FF').toUpperCase(); line = line.slice(cm[0].length); }
+  const stamps = tkAllStamps(), anims = tkAllAnims();
+  const toks = [];
+  let stripped = '', m, last = 0;
+  const re = /\{([a-zA-Z0-9 ._-]+)\}/g;
+  while ((m = re.exec(line))){
+    stripped += line.slice(last, m.index);
+    const name = m[1].trim();
+    if (anims[name]) toks.push({ name, kind: 'anim', at: stripped.length });
+    else if (stamps[name]) toks.push({ name, kind: 'stamp', at: stripped.length });
+    last = re.lastIndex;
+  }
+  stripped += line.slice(last);
+  out.text = asciiOnly(stripped.replace(/\s+/g, ' '));
+  const firstChar = out.text.search(/\S/);
+  /* keep the author's order: icons written before the text go left of it, the rest right of it */
+  for (const t of toks.slice(0, 3)){
+    if (!out.text || t.at <= Math.max(0, firstChar)) out.pre.push(t); else out.post.push(t);
+  }
+  return out;
+}
+function tkStopAnim(){ if (tkAnimTimer) tkAnimTimer.stop(); tkAnimTimer = null; tkAnimState = null; }
+let tkLastTick = 0;
+async function tkTick(){
+  try { await tkFetchPrices(); } catch(e){ /* price hiccups must never kill the rotation */ }
+  const items = tkItems();
+  if (!items.length) return;
+  tkStopAnim();
+  tkIdx = tkIdx % items.length;
+  const parsed = tkParse(items[tkIdx]);
+  tkIdx++;
+  const tmo = Number($('#tkEvery').value) + 5;
+  const stamps = tkAllStamps(), anims = tkAllAnims();
+  const els = [], slots = [];
+  const measure = t => {
+    const g = t.kind === 'anim' ? anims[t.name][0] : stamps[t.name];
+    return { w: Math.max(...g.map(r => r.length)), h: g.length };
+  };
+  const place = async (t, x) => {
+    const { w, h } = measure(t);
+    const y = Math.max(0, Math.floor((16 - h) / 2));
+    try {
+      if (t.kind === 'stamp'){
+        const file = 'st_' + tkSafe(t.name) + '.png';
+        if (await tkUploadGrid(stamps[t.name], file))
+          els.push({ id: 'tk_i' + els.length, type: 'image', path: file, x, y, display: 'front', timeout: tmo });
+      } else {
+        const fr = anims[t.name], files = [];
+        for (let i = 0; i < fr.length; i++){
+          const file = 'an_' + tkSafe(t.name) + '_' + i + '.png';
+          if (await tkUploadGrid(fr[i], file)) files.push(file);
+        }
+        if (files.length){
+          const id = 'tk_a' + slots.length;
+          els.push({ id, type: 'image', path: files[0], x, y, display: 'front', timeout: tmo });
+          slots.push({ id, files, i: 0, x, y });
+        }
+      }
+    } catch(e){ /* a bad upload skips the icon, never the message */ }
+    return w + 2;
+  };
+  let x = 1;
+  for (const t of parsed.pre) x += await place(t, x);
+  const postW = parsed.post.reduce((a, t) => a + measure(t).w + 2, 0);
+  if (parsed.text){
+    els.push({ id: 'tk_t', type: 'text', text: parsed.text, font: 'bold', color: parsed.color,
+      x, y: 8, align: 'mid_left', display: 'front', timeout: tmo,
+      width: Math.max(10, 72 - x - postW - 1), scroll_rate: 1500, scroll_start_delay: 500, scroll_repeat_delay: 1200 });
+  }
+  let rx = 72 - postW;
+  for (const t of parsed.post) rx += await place(t, rx);
+  if (!els.length) return;
+  /* clear leftovers from the previous message (different icon counts), then draw */
+  await api('DELETE', '/api/display/draw', { query: { application_name: 'busy_ticker' }, probe: true });
+  api('POST', '/api/display/draw', { json: { application_name: 'busy_ticker', priority: 58, elements: els }, probe: true });
+  tkLastTick = Date.now();
+  if (slots.length){
+    tkAnimState = slots;
+    tkAnimTimer = bgInterval(() => {
+      if (!tkAnimState) return;
+      /* watchdog: if the rotation loop ever stalls, don't keep icons alive forever */
+      if (Date.now() - tkLastTick > Number($('#tkEvery').value) * 2000 + 10000) return tkStopAnim();
+      const upd = tkAnimState.map(s => {
+        s.i = (s.i + 1) % s.files.length;
+        return { id: s.id, type: 'image', path: s.files[s.i], x: s.x, y: s.y, display: 'front', timeout: tmo };
+      });
+      api('POST', '/api/display/draw', { json: { application_name: 'busy_ticker', priority: 58, elements: upd }, probe: true });
+    }, 350);
+  }
+}
+function tkStart(){
+  tkConfigSave();
+  if (!tkItems().length && !$('#tkCrypto').checked) return toast('add some messages first', 'err');
+  if (tkTimer) tkTimer.stop();
+  tkPricesAt = 0;
+  tkTimer = bgInterval(tkTick, Number($('#tkEvery').value) * 1000);
+  tkTick();
+  $('#tkState').textContent = 'running'; $('#tkState').className = 'badge green';
+  toast('Ticker running', 'ok');
+}
+async function tkStop(){
+  if (tkTimer) tkTimer.stop();
+  tkTimer = null;
+  tkStopAnim();
+  $('#tkState').textContent = 'off'; $('#tkState').className = 'badge gray';
+  await api('DELETE', '/api/display/draw', { query: { application_name: 'busy_ticker' }, probe: true });
+}
+let tkPickerBuilt = false;
+function tkBuildPicker(){
+  if (tkPickerBuilt) return;
+  tkPickerBuilt = true;
+  const panel = $('#tkPickPanel');
+  const add = (title, obj, animated) => {
+    const h = document.createElement('div'); h.className = 'hint'; h.style.width = '100%'; h.textContent = title;
+    panel.appendChild(h);
+    Object.keys(obj).sort().forEach(n => {
+      const grid = animated ? obj[n][0] : obj[n];
+      const b = document.createElement('button'); b.className = 'small'; b.title = '{' + n + '}';
+      b.style.display = 'inline-flex'; b.style.alignItems = 'center'; b.style.gap = '5px'; b.style.padding = '3px 7px';
+      const cv = document.createElement('canvas');
+      drawGridOn(cv, grid, 2);
+      b.appendChild(cv);
+      const s = document.createElement('span'); s.textContent = (animated ? '\u25b6 ' : '') + n; s.style.fontSize = '11px';
+      b.appendChild(s);
+      b.onclick = () => {
+        const ta = $('#tkMsgs');
+        ta.value = ta.value + (ta.value && !ta.value.endsWith('\n') && !ta.value.endsWith(' ') ? ' ' : '') + '{' + n + '}';
+        tkConfigSave();
+      };
+      panel.appendChild(b);
+    });
+  };
+  add('animated (\u25b6) — up to 3 icons per message, shown where you type them', tkAllAnims(), true);
+  add('stamps', tkAllStamps(), false);
+}
+$('#btnTkPick').onclick = () => {
+  tkBuildPicker();
+  const pn = $('#tkPickPanel');
+  pn.style.display = pn.style.display === 'none' ? 'flex' : 'none';
+};
+$('#btnTkStart').onclick = tkStart;
+$('#btnTkStop').onclick = () => { tkStop(); toast('Ticker stopped', 'ok'); };
+
+/* ================= WEEKLY BUSY SCHEDULE ================= */
+let wb = store.get('weekly', []); /* [{days:[1,3,5], from:'09:00', to:'10:00', label, on:true, last:''}] */
+const WB_DAYS = ['Su','Mo','Tu','We','Th','Fr','Sa'];
+function wbDaysInit(){
+  const w = $('#wbDays'); if (w.children.length) return;
+  WB_DAYS.forEach((d, i) => {
+    const b = document.createElement('button'); b.className = 'small rotBtn'; b.textContent = d; b.dataset.day = i;
+    if (i >= 1 && i <= 5) b.classList.add('in');
+    b.onclick = () => b.classList.toggle('in');
+    w.appendChild(b);
+  });
+}
+function wbRender(){
+  const list = $('#wbList'); list.innerHTML = '';
+  if (!wb.length) list.innerHTML = '<div class="hint">no blocks — e.g. Mo–Fr 9:00–9:30 “IN A MEETING”</div>';
+  wb.forEach((b, i) => {
+    const row = document.createElement('div'); row.className = 'sceneRow';
+    const chk = document.createElement('input'); chk.type = 'checkbox'; chk.checked = b.on !== false;
+    chk.onchange = () => { b.on = chk.checked; store.set('weekly', wb); };
+    const lbl = document.createElement('span'); lbl.style.flex = '1';
+    lbl.textContent = b.days.map(d => WB_DAYS[d]).join('') + ' ' + b.from + '–' + b.to + '  →  ' + b.label;
+    const del = document.createElement('button'); del.className = 'small danger'; del.textContent = '✕';
+    del.onclick = () => { wb.splice(i, 1); store.set('weekly', wb); wbRender(); };
+    row.append(chk, lbl, del);
+    list.appendChild(row);
+  });
+}
+$('#btnWbAdd').onclick = () => {
+  const days = Array.from($('#wbDays').children).filter(b => b.classList.contains('in')).map(b => Number(b.dataset.day));
+  if (!days.length) return toast('pick at least one day', 'err');
+  const from = $('#wbFrom').value, to = $('#wbTo').value;
+  if (!from || !to || to <= from) return toast('end must be after start', 'err');
+  wb.push({ days, from, to, label: asciiOnly($('#wbLabel').value) || 'BUSY', on: true, last: '' });
+  store.set('weekly', wb); wbRender();
+};
+setInterval(() => {
+  const now = new Date();
+  const hhmm = pad2(now.getHours()) + ':' + pad2(now.getMinutes());
+  for (const b of wb){
+    if (b.on === false) continue;
+    if (!b.days.includes(now.getDay())) continue;
+    if (hhmm < b.from || hhmm >= b.to) continue;
+    const key = now.toDateString() + ' ' + b.from;
+    if (b.last === key) continue;         /* already fired this block today */
+    if (meet) continue;                    /* a meeting is already running */
+    b.last = key; store.set('weekly', wb);
+    const [eh, em] = b.to.split(':').map(Number);
+    const end = new Date(now); end.setHours(eh, em, 0, 0);
+    const mins = Math.max(1, Math.round((end - now) / 60000));
+    /* set the banner label for this block, then start */
+    $('#meetLabel').value = '__custom'; $('#meetLabelCustom').value = b.label;
+    meetingStart(mins);
+    toast('Scheduled block: ' + b.label + ' until ' + b.to, 'ok');
+  }
+}, 30000);
+
+/* ================= GAMES (live on the bar, ~7 fps) ================= */
+let game = null, gameTimer = null;
+function gamePush(elements){
+  api('POST', '/api/display/draw', { json: { application_name: 'busy_game', priority: 70, elements }, probe: true });
+}
+function gameLocal(draw){
+  const cv = $('#gameCv'), ctx = cv.getContext('2d');
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 72, 16);
+  draw(ctx);
+}
+function rect(id, x, y, w, h, color){
+  return { id, type: 'rectangle', x: Math.round(x), y: Math.round(y), width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h)),
+    fill: 'solid', fill_colors: [color], border_width: 0, display: 'front', timeout: 4 };
+}
+function gameOverScreen(msg){
+  gamePush([
+    rect('bg', 0, 0, 72, 16, '#200000FF'),
+    { id: 'go', type: 'text', text: msg, font: 'small', color: '#FFFFFFFF', x: 36, y: 8, align: 'center', display: 'front', timeout: 30 },
+  ]);
+  gameLocal(ctx => { ctx.fillStyle = '#200000'; ctx.fillRect(0,0,72,16); ctx.fillStyle = '#fff'; ctx.font = '7px monospace'; ctx.textBaseline = 'middle'; ctx.textAlign = 'center'; ctx.fillText(msg, 36, 8); ctx.textAlign = 'left'; });
+}
+/* ---- snake ---- */
+function snakeNew(){
+  return { kind: 'snake', body: [[10,8],[9,8],[8,8]], dir: [1,0], nextDir: [1,0], food: [40,8], score: 0, over: false };
+}
+function snakeTick(){
+  const g = game;
+  if (g.over) return;
+  g.dir = g.nextDir;
+  const h = [(g.body[0][0] + g.dir[0] + 72) % 72, (g.body[0][1] + g.dir[1] + 16) % 16];
+  if (g.body.some(s => s[0] === h[0] && s[1] === h[1])){
+    g.over = true;
+    gameOverScreen('GAME OVER ' + g.score);
+    $('#gameScore').textContent = 'game over — ' + g.score + ' (space restarts)';
+    return;
+  }
+  g.body.unshift(h);
+  if (h[0] === g.food[0] && h[1] === g.food[1]){
+    g.score++;
+    do { g.food = [Math.floor(Math.random() * 72), Math.floor(Math.random() * 16)]; }
+    while (g.body.some(s => s[0] === g.food[0] && s[1] === g.food[1]) || (g.food[0] >= 61 && g.food[1] <= 6));
+  } else g.body.pop();
+  $('#gameScore').textContent = g.score;
+  const els = [
+    { id: 'zs', type: 'text', text: String(g.score), font: 'tiny', color: '#9A9DA6FF', x: 71, y: 0, align: 'top_right', display: 'front', timeout: 4 },
+    rect('f', g.food[0], g.food[1], 1, 1, '#FF2D20FF'),
+  ];
+  g.body.forEach((s, i) => els.push(rect('s' + i, s[0], s[1], 1, 1, i === 0 ? '#B0FFB0FF' : '#34C759FF')));
+  els.push(rect('clr', 0, 0, 1, 1, '#000000FF')); /* keeps element count stable-ish */
+  gamePush(els.slice(0, 60));
+  gameLocal(ctx => {
+    ctx.fillStyle = '#ff2d20'; ctx.fillRect(g.food[0], g.food[1], 1, 1);
+    g.body.forEach((s, i) => { ctx.fillStyle = i === 0 ? '#b0ffb0' : '#34c759'; ctx.fillRect(s[0], s[1], 1, 1); });
+    ctx.fillStyle = '#9a9da6'; ctx.font = '6px monospace'; ctx.textBaseline = 'top'; ctx.textAlign = 'right';
+    ctx.fillText(g.score, 72, 0);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  });
+}
+/* ---- pong ---- */
+function pongNew(){
+  return { kind: 'pong', by: 8, bx: 36, vx: 2, vy: 1, p1: 6, p2: 6, s1: 0, s2: 0, over: false };
+}
+function pongTick(){
+  const g = game;
+  if (g.over) return;
+  g.bx += g.vx; g.by += g.vy;
+  if (g.by <= 0){ g.by = 0; g.vy = -g.vy; }
+  if (g.by >= 15){ g.by = 15; g.vy = -g.vy; }
+  /* AI paddle tracks the ball */
+  const target = g.by - 2;
+  if (g.p2 < target) g.p2 = Math.min(g.p2 + 1, 11);
+  else if (g.p2 > target) g.p2 = Math.max(g.p2 - 1, 0);
+  /* paddle collisions */
+  if (g.bx <= 1 && g.vx < 0){
+    if (g.by >= g.p1 - 1 && g.by <= g.p1 + 5){ g.bx = 1; g.vx = -g.vx; }
+    else { g.s2++; g.bx = 36; g.by = Math.floor(Math.random() * 14) + 1; g.vx = 2; }
+  }
+  if (g.bx >= 70 && g.vx > 0){
+    if (g.by >= g.p2 - 1 && g.by <= g.p2 + 5){ g.bx = 70; g.vx = -g.vx; }
+    else { g.s1++; g.bx = 36; g.by = Math.floor(Math.random() * 14) + 1; g.vx = -2; }
+  }
+  $('#gameScore').textContent = g.s1 + ' : ' + g.s2;
+  if (g.s1 >= 5 || g.s2 >= 5){
+    g.over = true;
+    gameOverScreen(g.s1 >= 5 ? 'YOU WIN ' + g.s1 + '-' + g.s2 : 'BAR WINS ' + g.s2 + '-' + g.s1);
+    $('#gameScore').textContent += ' — space restarts';
+    return;
+  }
+  gamePush([
+    rect('p1', 0, g.p1, 1, 5, '#FFFFFFFF'),
+    rect('p2', 71, g.p2, 1, 5, '#FFFFFFFF'),
+    rect('b', g.bx, g.by, 1, 1, '#FFD60AFF'),
+    rect('net', 36, 0, 1, 16, '#20202AFF'),
+    { id: 'zs1', type: 'text', text: String(g.s1), font: 'tiny', color: '#9A9DA6FF', x: 33, y: 0, align: 'top_right', display: 'front', timeout: 4 },
+    { id: 'zs2', type: 'text', text: String(g.s2), font: 'tiny', color: '#9A9DA6FF', x: 40, y: 0, align: 'top_left', display: 'front', timeout: 4 },
+  ]);
+  gameLocal(ctx => {
+    ctx.fillStyle = '#20202a'; ctx.fillRect(36, 0, 1, 16);
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, g.p1, 1, 5); ctx.fillRect(71, g.p2, 1, 5);
+    ctx.fillStyle = '#ffd60a'; ctx.fillRect(g.bx, g.by, 1, 1);
+    ctx.fillStyle = '#9a9da6'; ctx.font = '6px monospace'; ctx.textBaseline = 'top';
+    ctx.textAlign = 'right'; ctx.fillText(g.s1, 34, 0);
+    ctx.textAlign = 'left'; ctx.fillText(g.s2, 39, 0);
+    ctx.textBaseline = 'alphabetic';
+  });
+}
+async function gameStart(kind){
+  await animStopAll(true); /* free the ambient layer + stop loops */
+  if (gameTimer) gameTimer.stop();
+  await api('DELETE', '/api/display/draw', { query: { application_name: 'busy_game' }, probe: true });
+  game = kind === 'snake' ? snakeNew() : pongNew();
+  gameTimer = bgInterval(() => { if (game){ (game.kind === 'snake' ? snakeTick : pongTick)(); } }, 150);
+  toast((kind === 'snake' ? 'Snake' : 'Pong') + ' — use your arrow keys', 'ok');
+}
+async function gameStop(){
+  if (gameTimer) gameTimer.stop();
+  gameTimer = null; game = null;
+  $('#gameScore').textContent = '';
+  await api('DELETE', '/api/display/draw', { query: { application_name: 'busy_game' }, probe: true });
+}
+$('#btnGameSnake').onclick = () => gameStart('snake');
+$('#btnGamePong').onclick = () => gameStart('pong');
+$('#btnGameStop').onclick = () => { gameStop(); toast('Game stopped', 'ok'); };
+sectionHooks.games = { leave(){ gameStop(); } };
+
+/* ================= ASK CLAUDE (claude-opus-5, direct browser call) ================= */
+let ckUsage = store.get('ckUsage', { requests: 0, tin: 0, tout: 0, cread: 0 });
+let ckLog = store.get('ckLog', []); /* [{t, i, o}] per request, pruned to 8 days */
+function ckUsageRender(){
+  const cost = ckUsage.tin * 5 / 1e6 + ckUsage.tout * 25 / 1e6;
+  kvRender($('#kvCk'), {
+    requests: ckUsage.requests,
+    'input tokens': ckUsage.tin.toLocaleString(),
+    'output tokens': ckUsage.tout.toLocaleString(),
+    'cache reads': ckUsage.cread.toLocaleString(),
+    'est. cost': '$' + cost.toFixed(4),
+  });
+}
+async function ckAsk(){
+  const key = $('#ckKey').value.trim();
+  if (!key) return toast('enter your Anthropic API key first', 'err');
+  const q = $('#ckQ').value.trim();
+  if (!q) return toast('type a question', 'err');
+  store.set('ckKey', key);
+  $('#ckA').textContent = 'thinking…'; $('#ckMeta').textContent = '';
+  $('#btnCkAsk').disabled = true;
+  try {
+    const t0 = performance.now();
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-api-key': key,
+        'anthropic-version': '2023-06-01',
+        'anthropic-beta': 'server-side-fallback-2026-07-01',
+        'anthropic-dangerous-direct-browser-access': 'true',
+      },
+      body: JSON.stringify({
+        model: 'claude-opus-5',
+        max_tokens: 1024,
+        fallbacks: 'default',
+        output_config: { effort: 'low' },
+        system: "You are BarPilot's assistant, answering on a tiny LED ticker display. Answer in one or two short sentences of plain ASCII text, under 220 characters total. No markdown, no emoji, no lists.",
+        messages: [{ role: 'user', content: q }],
+      }),
+    });
+    const j = await r.json();
+    if (!r.ok) throw new Error((j.error && j.error.message) || 'HTTP ' + r.status);
+    if (j.usage){
+      ckUsage.requests++; ckUsage.tin += j.usage.input_tokens || 0;
+      ckUsage.tout += j.usage.output_tokens || 0; ckUsage.cread += j.usage.cache_read_input_tokens || 0;
+      store.set('ckUsage', ckUsage); ckUsageRender();
+      ckLog.push({ t: Date.now(), i: j.usage.input_tokens || 0, o: j.usage.output_tokens || 0 });
+      const cutoff = Date.now() - 8 * 86400000;
+      ckLog = ckLog.filter(e => e.t > cutoff).slice(-2000);
+      store.set('ckLog', ckLog);
+    }
+    if (j.stop_reason === 'refusal'){
+      $('#ckA').textContent = 'Claude declined this request' + (j.stop_details && j.stop_details.category ? ' (' + j.stop_details.category + ')' : '') + '.';
+      return;
+    }
+    const text = (j.content || []).filter(b => b.type === 'text').map(b => b.text).join(' ').trim();
+    $('#ckA').textContent = text || '(empty response)';
+    $('#ckMeta').textContent = j.model + ' · ' + Math.round(performance.now() - t0) + ' ms' +
+      (j.usage ? ' · ' + j.usage.output_tokens + ' output tokens' : '') +
+      (j.stop_reason === 'max_tokens' ? ' · truncated' : '');
+    if ($('#ckToBar').checked && text) quickMsg(text, '#FFFFFFFF', 300, $('#ckLed').checked);
+  } catch(e){
+    $('#ckA').textContent = 'Error: ' + e.message;
+  } finally {
+    $('#btnCkAsk').disabled = false;
+  }
+}
+/* ---- usage monitor on the bar ---- */
+let cmTimer = null, cmAdminCache = null, cmAdminAt = 0;
+const CM_STAR = ['..W..','.WWW.','WW.WW','.WWW.','..W..','.W.W.','W...W'];
+function cmWindow(ms){
+  const cut = Date.now() - ms;
+  let i = 0, o = 0, n = 0;
+  for (const e of ckLog) if (e.t > cut){ i += e.i; o += e.o; n++; }
+  return { tok: i + o, cost: i * 5 / 1e6 + o * 25 / 1e6, reqs: n };
+}
+const CM_HELPER_PY = `#!/usr/bin/env python3
+# BarPilot usage helper.
+# Always: computes rolling token totals from Claude Code's local transcripts.
+# Optionally: if YOU pass a Claude OAuth token (env BARPILOT_TOKEN, or a file
+# path as the first argument), it also fetches your OFFICIAL plan usage
+# percentages from Anthropic's usage endpoint. The token is only ever sent to
+# api.anthropic.com, read-only. This script never searches for credentials
+# on its own - you decide whether to provide one.
+# Serves JSON on http://127.0.0.1:8765 for the BarPilot page. Ctrl-C stops it.
+import json, os, sys, time, glob, calendar, urllib.request
+from http.server import HTTPServer, BaseHTTPRequestHandler
+CLAUDE = os.path.expanduser(os.path.join('~', '.claude', 'projects'))
+_cache = {'t': 0, 'data': None}
+def user_token():
+    tok = os.environ.get('BARPILOT_TOKEN', '').strip()
+    if not tok and len(sys.argv) > 1:
+        try:
+            raw = open(sys.argv[1]).read().strip()
+            try: tok = (json.loads(raw).get('claudeAiOauth') or {}).get('accessToken') or ''
+            except ValueError: tok = raw
+        except OSError: pass
+    return tok or None
+def fetch_plan():
+    tok = user_token()
+    if not tok: return None
+    try:
+        req = urllib.request.Request('https://api.anthropic.com/api/oauth/usage',
+            headers={'Authorization': 'Bearer ' + tok, 'anthropic-beta': 'oauth-2025-04-20'})
+        with urllib.request.urlopen(req, timeout=6) as r:
+            return json.loads(r.read().decode())
+    except Exception:
+        return None
+def compute():
+    now = time.time()
+    if _cache['data'] and now - _cache['t'] < 60: return _cache['data']
+    s5, d1, w7 = now - 5*3600, now - 86400, now - 7*86400
+    out = {'session_tokens':0,'today_tokens':0,'week_tokens':0,'session_reqs':0,'today_reqs':0,'week_reqs':0,'source':'claude-code-transcripts'}
+    for f in glob.glob(os.path.join(CLAUDE, '**', '*.jsonl'), recursive=True):
+        try:
+            if os.path.getmtime(f) < w7: continue
+            with open(f, errors='ignore') as fh:
+                for line in fh:
+                    if '"usage"' not in line: continue
+                    try: j = json.loads(line)
+                    except Exception: continue
+                    ts = j.get('timestamp'); u = (j.get('message') or {}).get('usage')
+                    if not ts or not u: continue
+                    try: t = calendar.timegm(time.strptime(ts[:19], '%Y-%m-%dT%H:%M:%S'))
+                    except Exception: continue
+                    tok = (u.get('input_tokens') or 0) + (u.get('output_tokens') or 0)
+                    if t > w7: out['week_tokens'] += tok; out['week_reqs'] += 1
+                    if t > d1: out['today_tokens'] += tok; out['today_reqs'] += 1
+                    if t > s5: out['session_tokens'] += tok; out['session_reqs'] += 1
+        except OSError: pass
+    out['plan'] = fetch_plan()
+    if out['plan']: out['source'] = 'anthropic-oauth-usage + transcripts'
+    _cache.update(t=now, data=out)
+    return out
+class H(BaseHTTPRequestHandler):
+    def do_GET(self):
+        d = json.dumps(compute()).encode()
+        self.send_response(200)
+        self.send_header('Content-Type', 'application/json')
+        self.send_header('Access-Control-Allow-Origin', '*')
+        self.end_headers()
+        self.wfile.write(d)
+    def log_message(self, *a): pass
+print('BarPilot usage helper on http://127.0.0.1:8765 - leave this running; Ctrl-C stops it')
+print('official plan percentages: ' + ('ON (token provided)' if user_token() else 'no token provided - serving transcript totals only'))
+HTTPServer(('127.0.0.1', 8765), H).serve_forever()
+`;
+$('#btnCmHelper').onclick = () => downloadBlob(new Blob([CM_HELPER_PY], { type: 'text/x-python' }), 'barpilot-usage-helper.py');
+let cmPlanCache = null, cmPlanAt = 0;
+async function cmPlanFetch(){
+  if (cmPlanCache && Date.now() - cmPlanAt < 55000) return cmPlanCache;
+  const ctrl = new AbortController();
+  const to = setTimeout(() => ctrl.abort(), 2500);
+  try {
+    const r = await fetch('http://127.0.0.1:8765/', { signal: ctrl.signal });
+    clearTimeout(to);
+    const j = await r.json();
+    cmPlanCache = j; cmPlanAt = Date.now();
+    return j;
+  } catch(e){
+    clearTimeout(to);
+    throw new Error('usage helper not running — download it and run: python3 barpilot-usage-helper.py');
+  }
+}
+async function cmAdminFetch(){
+  const key = $('#cmAdminKey').value.trim();
+  if (!key) throw new Error('enter an admin API key');
+  if (cmAdminCache && Date.now() - cmAdminAt < 600000) return cmAdminCache;
+  const start = new Date(Date.now() - 7 * 86400000).toISOString();
+  const r = await fetch('https://api.anthropic.com/v1/organizations/usage_report/messages?starting_at=' + encodeURIComponent(start) + '&bucket_width=1d&limit=7', {
+    headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+  });
+  const j = await r.json();
+  if (!r.ok) throw new Error((j.error && j.error.message) || 'HTTP ' + r.status);
+  let week = 0, today = 0;
+  const todayKey = new Date().toISOString().slice(0, 10);
+  for (const bucket of j.data || []){
+    let sum = 0;
+    for (const res of bucket.results || [])
+      for (const [k, v] of Object.entries(res))
+        if (typeof v === 'number' && /tokens/.test(k)) sum += v;
+    week += sum;
+    if ((bucket.starting_at || '').slice(0, 10) === todayKey) today += sum;
+  }
+  cmAdminCache = { week, today }; cmAdminAt = Date.now();
+  return cmAdminCache;
+}
+function fmtTok(n){
+  if (n >= 1e6) return (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M';
+  if (n >= 1000) return Math.round(n / 1000) + 'K';
+  return String(Math.round(n));
+}
+async function cmStats(){
+  const src2 = $('#cmSource').value;
+  if (src2 === 'plan'){
+    const u = await cmPlanFetch();
+    const pct = o => { if (!o) return null; const v = o.utilization ?? o.used_pct ?? o.percent ?? null; return typeof v === 'number' ? v : null; };
+    const p5 = pct(u.plan && (u.plan.five_hour || u.plan.fiveHour || u.plan.session));
+    const p7 = pct(u.plan && (u.plan.seven_day || u.plan.sevenDay || u.plan.week));
+    return {
+      session: p5 !== null
+        ? { label: 'S', val: p5, budget: 100, text: Math.round(p5) + '%' }
+        : { label: 'S', val: u.session_tokens, budget: Number($('#cmBudS').value) || 1, text: fmtTok(u.session_tokens) },
+      week: p7 !== null
+        ? { label: 'W', val: p7, budget: 100, text: Math.round(p7) + '%' }
+        : { label: 'W', val: u.week_tokens, budget: Number($('#cmBudW').value) || 1, text: fmtTok(u.week_tokens) },
+      cost: { label: '$', val: 0, budget: 1, text: 'plan' },
+      reqs: { label: 'R', val: u.today_reqs, budget: 200, text: String(u.today_reqs) },
+    };
+  }
+  if (src2 === 'admin'){
+    const a = await cmAdminFetch();
+    return {
+      session: { label: 'T', val: a.today, budget: Number($('#cmBudS').value) || 1, text: fmtTok(a.today) },
+      week: { label: 'W', val: a.week, budget: Number($('#cmBudW').value) || 1, text: fmtTok(a.week) },
+      cost: { label: '$', val: 0, budget: 1, text: 'N/A' },
+      reqs: { label: 'R', val: 0, budget: 1, text: 'N/A' },
+    };
+  }
+  const s5 = cmWindow(5 * 3600000), w7 = cmWindow(7 * 86400000), d1 = cmWindow(86400000);
+  return {
+    session: { label: 'S', val: s5.tok, budget: Number($('#cmBudS').value) || 1, text: fmtTok(s5.tok) },
+    week: { label: 'W', val: w7.tok, budget: Number($('#cmBudW').value) || 1, text: fmtTok(w7.tok) },
+    cost: { label: '$', val: w7.cost, budget: Number($('#cmBudC').value) || 1, text: '$' + w7.cost.toFixed(2) },
+    reqs: { label: 'R', val: d1.reqs, budget: 100, text: String(d1.reqs) },
+  };
+}
+async function cmDraw(tmo){
+  let stats;
+  try { stats = await cmStats(); }
+  catch(e){ toast('Usage monitor: ' + e.message, 'err'); return false; }
+  const color = ($('#cmColor').value + 'FF').toUpperCase();
+  const dim = '#2A2A30FF';
+  const picks = [$('#cmStat1').value, $('#cmStat2').value].filter(v => v !== 'none').slice(0, 2);
+  const els = [];
+  /* claude-star icon in the monitor color */
+  const starGrid = CM_STAR.map(r => r); /* W cells, recolored below via custom upload */
+  const cv = document.createElement('canvas');
+  cv.width = 5; cv.height = 7;
+  const ctx = cv.getContext('2d');
+  CM_STAR.forEach((row, y) => { for (let x = 0; x < row.length; x++) if (row[x] === 'W'){ ctx.fillStyle = $('#cmColor').value; ctx.fillRect(x, y, 1, 1); } });
+  const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
+  const up = await uploadXhr('POST', '/api/assets/upload', { application_name: 'busy_claude', file: 'cstar.png' }, blob, null);
+  if (up.ok) els.push({ id: 'ico', type: 'image', path: 'cstar.png', x: 1, y: picks.length > 1 ? 4 : 4, display: 'front', timeout: tmo });
+  picks.forEach((k, row) => {
+    const s = stats[k];
+    const y0 = picks.length > 1 ? (row === 0 ? 0 : 8) : 4;
+    const pct = Math.max(0, Math.min(1, s.val / s.budget));
+    els.push({ id: 'l' + row, type: 'text', text: s.label, font: 'small', color: '#9A9DA6FF', x: 8, y: y0 + 4, align: 'mid_left', display: 'front', timeout: tmo });
+    els.push({ id: 'gb' + row, type: 'rectangle', x: 14, y: y0 + 1, width: 34, height: 5, fill: 'solid', fill_colors: [dim], border_width: 0, display: 'front', timeout: tmo });
+    if (pct > 0) els.push({ id: 'gf' + row, type: 'rectangle', x: 14, y: y0 + 1, width: Math.max(1, Math.round(pct * 34)), height: 5, fill: 'solid', fill_colors: [color], border_width: 0, display: 'front', timeout: tmo });
+    els.push({ id: 'v' + row, type: 'text', text: s.text, font: 'small', color: '#FFFFFFFF', x: 71, y: y0 + 4, align: 'mid_right', display: 'front', timeout: tmo });
+  });
+  await api('DELETE', '/api/display/draw', { query: { application_name: 'busy_claude' }, probe: true });
+  const r = await api('POST', '/api/display/draw', { json: { application_name: 'busy_claude', priority: 56, elements: els }, probe: true });
+  return r.ok;
+}
+$('#btnCmShow').onclick = async () => { if (await cmDraw(60)) toast('Usage on the bar for 60 s', 'ok'); };
+$('#cmAmbient').onchange = () => {
+  if (cmTimer) cmTimer.stop();
+  cmTimer = null;
+  if ($('#cmAmbient').checked){
+    cmTimer = bgInterval(() => cmDraw(75), 60000);
+    cmDraw(75);
+    $('#cmState').textContent = 'ambient'; $('#cmState').className = 'badge green';
+  } else {
+    api('DELETE', '/api/display/draw', { query: { application_name: 'busy_claude' }, probe: true });
+    $('#cmState').textContent = 'off'; $('#cmState').className = 'badge gray';
+  }
+  store.set('cmCfg', { source: $('#cmSource').value, s1: $('#cmStat1').value, s2: $('#cmStat2').value,
+    color: $('#cmColor').value, bs: $('#cmBudS').value, bw: $('#cmBudW').value, bc: $('#cmBudC').value });
+};
+$('#cmSource').onchange = () => {
+  $('#cmAdminKey').style.display = $('#cmSource').value === 'admin' ? '' : 'none';
+  $('#btnCmHelper').style.display = $('#cmSource').value === 'plan' ? '' : 'none';
+};
+$('#btnCkAsk').onclick = ckAsk;
+$('#ckQ').addEventListener('keydown', e => { if (e.key === 'Enter') ckAsk(); });
+$('#btnCkReset').onclick = () => { ckUsage = { requests: 0, tin: 0, tout: 0, cread: 0 }; store.set('ckUsage', ckUsage); ckUsageRender(); };
+sectionHooks.claude = { enter(){
+  $('#ckKey').value = store.get('ckKey', '');
+  ckUsageRender();
+  const c = store.get('cmCfg', null);
+  if (c){
+    $('#cmSource').value = c.source || 'local'; $('#cmStat1').value = c.s1 || 'session'; $('#cmStat2').value = c.s2 || 'week';
+    $('#cmColor').value = c.color || '#D97757'; $('#cmBudS').value = c.bs || 500000; $('#cmBudW').value = c.bw || 5000000; $('#cmBudC').value = c.bc || 25;
+    $('#cmSource').onchange();
+  }
+} };
 
 /* ================= boot ================= */
 buildNav();

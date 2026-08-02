@@ -4,9 +4,7 @@ An **unofficial, single-file web app** for controlling a BUSY Bar® over its loc
 Everything lives in one `barpilot.html` — no install, no server, no build step, no dependencies.
 Double-click it on Windows or macOS and it talks straight to your bar.
 
-[![Release](https://img.shields.io/github/v/release/nastea1/barpilot)](https://github.com/nastea1/barpilot/releases/latest) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-![Animations gallery](docs/animations.png)
 
 > **Not affiliated.** BarPilot is an independent community project. It is not affiliated with,
 > endorsed by, or sponsored by Flipper Devices Inc. "BUSY Bar" is a product of Flipper Devices;
@@ -17,7 +15,7 @@ Double-click it on Windows or macOS and it talks straight to your bar.
 The official apps are limited (and there's no Windows app at all), but the device ships a
 full local HTTP API with permissive CORS — which means a plain HTML file opened from disk can
 drive every feature. BarPilot covers **all 53 API endpoints**, then keeps going: meeting mode,
-pixel art, a 73-animation gallery, playlists, and a raw API console.
+pixel art, a 92-animation gallery, playlists, and a raw API console.
 
 ## Quick start
 
@@ -31,16 +29,17 @@ If your browser is picky about `file://` pages, serve the folder instead:
 
 ## What's inside
 
-![Quick Status](docs/quick-status.png)
 
 | Section | Covers |
 |---|---|
-| Quick Status | one-click presets (ON AIR / FOCUS / DND / BACK AT…), scrolling messages, **meeting mode** (flashing red banner + live countdown + blinking LED, pickable banner text), END BUSY reset, desktop shortcut generator (`.cmd` / `.command`) |
+| Quick Status | **ticker** (rotating message board + live crypto prices, per-message colors + stamps + animated stamps), **weekly busy schedule** (recurring auto-meeting blocks), **night mode** (dim / display-off / away-message on a timer or nightly schedule), one-click presets (ON AIR / FOCUS / DND / BACK AT…), scrolling messages, **meeting mode** (flashing red banner + live countdown + blinking LED, pickable banner text), END BUSY reset, desktop shortcut generator (`.cmd` / `.command`) |
 | Dashboard | device / firmware / system / power status, log dump |
 | Timer | start/pause/resume/stop sessions (simple, infinite, interval), both timer profiles, raw snapshot JSON |
 | Draw | full canvas composer: text, rectangles, images, animations, countdowns; priority, LED blink, JSON mode; audio; asset upload |
-| Pixel Art | paint on a 72×16 or 80×80 grid, import & auto-fit images, **159 stamps in 8 categories**, a 5×7 pixel-font text stamper, ASCII-art import/export |
-| Animations | **73 built-in animations** with live-preview gallery — 45 full-bar scenes + 28 sprite loops. Play/stop, 2–8 fps, clock overlay, periodic clock breaks, **rotation playlists** with seamless switches. Worker-driven, so background tabs keep animating |
+| Pixel Art | paint on a 72×16 or 80×80 grid, import & auto-fit images (animated GIFs become animation frames automatically on Chrome/Edge), **159 stamps in 8 categories**, a 5×7 pixel-font text stamper, ASCII-art import/export |
+| Animations | **92 built-in animations** with live-preview gallery — 64 full-bar scenes (space, aquarium, city, weather, cats, dogs, lizards, memes…) + 28 sprite loops. Play/stop, 2–8 fps, clock overlay, periodic clock breaks, **rotation playlists** with seamless switches. Worker-driven, so background tabs keep animating |
+| Games | Snake and Pong played live on the bar with your keyboard (priority 70), **score shown on the bar itself** (snake: top-right apple count · pong: digits flanking the net), local preview canvas |
+| Claude | **Ask Claude** — questions from the app, answers scroll on the bar (claude-opus-5, your own API key). **Usage monitor** — gauges on the bar in your color (default Claude orange) from three sources: this app's own usage, **your Claude Pro/Max plan** (a tiny downloadable Python helper serves rolling 5-hour / weekly totals from Claude Code's local transcripts — and if you optionally hand it your Claude Code OAuth token, your official plan percentages; browsers can't call claude.ai cross-origin, hence the helper), or the Anthropic Admin API (org-wide) |
 | Scenes | save Draw payloads as named scenes, replay/export/import, daily scheduler |
 | Screen | live view of both displays, PNG snapshots, big-screen LED mirror, raw status WebSocket monitor |
 | Input | virtual remote (all 10 keys) + keyboard control |
@@ -54,7 +53,6 @@ Destructive actions always ask for confirmation first.
 
 ## Stamps
 
-![Stamp packs](docs/stamps.png)
 
 ## Firmware quirks worth knowing (observed on 1.1.1)
 
@@ -72,6 +70,11 @@ Learned the hard way, verified against a real device:
   other elements around it.
 - `/api/screen` returns base64 of **raw pixels** despite its `image/bmp` content type:
   front = 72×16 RGB888 (BGR byte order!), back = 80×80 8-bit grayscale.
+- The **brightness setting** (`/api/display/brightness`) is accepted and stored but **visibly does
+  nothing** — dimming has to be done by drawing darker pixels (night mode owns the screen and does
+  exactly that).
+- Apps **don't composite**: whichever app has the highest priority owns the whole display; anything
+  below it is fully hidden (not blended). A translucent overlay can never dim another app's content.
 - BarPilot layers its overlays deliberately: animations 55 < quick messages 60 < meeting 95.
 
 ## Notes
@@ -81,6 +84,21 @@ Learned the hard way, verified against a real device:
   gadget, don't reuse a secret you care about.
 - Built and live-tested against firmware **1.1.1** (API 25.0.0). The Console can call
   anything a future firmware adds.
+
+## Going further — official client libraries
+
+BarPilot is deliberately one dependency-free HTML file: nothing to install, nothing to
+supply-chain-attack. If you want to script the bar from real code, the official clients are
+the right tool — **pin exact versions and verify checksums**:
+
+| | package | pinned, hash-verified install |
+|---|---|---|
+| Python | [`busylib` 1.0.0](https://pypi.org/project/busylib/) ([docs](https://busylib.readthedocs.io)) — sync/async clients, pydantic element models, WS state stream | `printf 'busylib==1.0.0 --hash=sha256:7f7a4079e028d9f6280f859ec155cb724f049bf473abf14303b26b539dbb312c --hash=sha256:b0a91f7f66015a9f7f91dc180203c28056e7b354cc7b44b3598840b8b0b07a2b\n' > requirements.txt && pip install --require-hashes -r requirements.txt` |
+| JS / TS | [`@busy-app/busy-lib` 0.17.0](https://www.npmjs.com/package/@busy-app/busy-lib) — typed openapi-fetch client, WS state stream, WebGL2 renderer, browser-capable ESM | `npm install --save-exact @busy-app/busy-lib@0.17.0` (lockfile integrity `sha512-N8x54N0sgrxKa0YSnA7BTBB4Hg0EXBH+TBtRgoHXJJTP+88QUw+nLwVaJL2PYRWIVxZZneKKmif+21twjskAOQ==`) |
+
+The **Draw** section can export your composed canvas as a ready-to-run `barpilot-draw.py`
+pinned to busylib 1.0.0. BarPilot itself never imports these libraries at runtime — a local
+page pulling remote code would undo the zero-dependency security model.
 
 ## License & contributing
 
