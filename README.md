@@ -4,7 +4,9 @@ An **unofficial, single-file web app** for controlling a BUSY Bar® over its loc
 Everything lives in one `barpilot.html` — no install, no server, no build step, no dependencies.
 Double-click it on Windows or macOS and it talks straight to your bar.
 
+[![Release](https://img.shields.io/github/v/release/nastea1/barpilot)](https://github.com/nastea1/barpilot/releases/latest) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
+![Animations gallery](docs/animations.png)
 
 > **Not affiliated.** BarPilot is an independent community project. It is not affiliated with,
 > endorsed by, or sponsored by Flipper Devices Inc. "BUSY Bar" is a product of Flipper Devices;
@@ -29,6 +31,7 @@ If your browser is picky about `file://` pages, serve the folder instead:
 
 ## What's inside
 
+![Quick Status — meetings, presets, custom messages, the ticker with its stamp picker, weekly schedule and night mode](docs/quick-status.png)
 
 | Section | Covers |
 |---|---|
@@ -51,8 +54,18 @@ If your browser is picky about `file://` pages, serve the folder instead:
 
 Destructive actions always ask for confirmation first.
 
+## Straight off the bar
+
+Real frames captured from the device over the API (`/api/screen`):
+
+| | |
+|---|---|
+| ![ticker with scrolling text and two animated icons](docs/bar-ticker.png)<br>ticker — scrolling text + two animated icons, placed where you type them | ![night mode faint clock](docs/bar-night.png)<br>night mode — faint clock, every other LED off |
+| ![snake with its score drawn on the bar](docs/bar-snake.png)<br>snake — apple count on the bar itself | ![the this-is-fine scene](docs/bar-fine.png)<br>"this is fine" — one of 92 built-in animations |
+
 ## Stamps
 
+![Stamp packs — 159 stamps in 8 categories](docs/stamps.png)
 
 ## Firmware quirks worth knowing (observed on 1.1.1)
 
