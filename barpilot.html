@@ -193,7 +193,7 @@ canvas.screen{image-rendering:pixelated;display:block;background:#000}
 <body>
 
 <div id="topbar">
-  <div id="logo"><div class="led"></div><span><b>Bar</b>Pilot</span><span class="ver">v1.14</span></div>
+  <div id="logo"><div class="led"></div><span><b>Bar</b>Pilot</span><span class="ver">v1.15</span></div>
   <div class="tb-field">Device <input id="hostInput" placeholder="10.0.4.20" spellcheck="false"></div>
   <div class="tb-field">API key <input id="tokenInput" type="password" placeholder="(none)" style="width:100px" autocomplete="off"></div>
   <div id="connDot" title="connection"></div>
@@ -358,6 +358,7 @@ canvas.screen{image-rendering:pixelated;display:block;background:#000}
         <label class="f">name<input id="calName" placeholder="Work" style="width:100px"></label>
         <label class="f" style="flex:1;min-width:260px">secret ICS address<input id="calUrl" placeholder="https://calendar.google.com/calendar/ical/…/private-…/basic.ics"></label>
         <button id="btnCalAdd">+ Add feed</button>
+        <button id="btnCalHelper" class="small" title="feeds are fetched by the local helper — download it here and keep it running">⬇ helper</button>
         <button id="btnCalImport" class="small" title="one-off import — no helper needed, refresh manually">⬆ import .ics file</button>
         <input type="file" id="calFile" accept=".ics,text/calendar" style="display:none">
       </div>
@@ -380,6 +381,7 @@ canvas.screen{image-rendering:pixelated;display:block;background:#000}
       <div class="row">
         <label class="chk"><input type="checkbox" id="ocOn"> auto-BUSY while on a call</label>
         <label class="f">banner<input id="ocLabel" value="ON A CALL" style="width:140px"></label>
+        <button id="btnOcHelper" class="small" title="call detection and the webhook live in the local helper">⬇ helper</button>
         <span class="hint" id="ocStatus"></span>
       </div>
       <div class="hint">Two ways in, both via the local helper: <b>automatic</b> — on Windows the helper watches the OS microphone/camera-in-use flags (catches ANY call app: Teams, Zoom, 8x8, Meet…); on macOS it detects Zoom's in-meeting process. <b>Webhook</b> — anything can flip it: <span class="mono" style="user-select:all">curl "http://127.0.0.1:8765/hook?state=on&amp;label=ON%20AIR"</span> · <span class="mono" style="user-select:all">curl "http://127.0.0.1:8765/hook?state=off"</span> — wire it to a Stream Deck button, a PowerShell/AutoHotkey watcher, Apple Shortcuts, or any service automation that can run a command. The bar goes BUSY when the call starts and clears when it ends.</div>
@@ -1032,7 +1034,7 @@ canvas.screen{image-rendering:pixelated;display:block;background:#000}
           <option value="plan">Claude Code on this computer (plan usage)</option>
           <option value="admin">Anthropic Admin API (org-wide)</option></select></label>
         <input id="cmAdminKey" type="password" placeholder="sk-ant-admin…" style="width:200px;display:none" autocomplete="off">
-        <button id="btnCmHelper" class="small" style="display:none">⬇ usage helper</button>
+        <button id="btnCmHelper" class="small">⬇ helper</button>
       </div>
       <div class="row">
         <label class="f">top row<select id="cmStat1">
@@ -8008,9 +8010,16 @@ function calRenderFeeds(){
     chk.append(cb, document.createTextNode(' ' + f.name));
     const info = document.createElement('span'); info.className = 'hint';
     info.textContent = f.err ? '⚠ ' + f.err : (f.count != null ? f.count + ' event(s)' : '');
+    const ed = document.createElement('button'); ed.className = 'small'; ed.textContent = '✎'; ed.title = 'edit — loads this feed into the fields below';
+    ed.onclick = () => {
+      $('#calName').value = f.name; $('#calUrl').value = f.url;
+      calFeeds.splice(idx, 1); store.set('calFeeds', calFeeds);
+      calRenderFeeds();
+      toast('Editing "' + f.name + '" — adjust below, then + Add feed', 'ok');
+    };
     const del = document.createElement('button'); del.className = 'small'; del.textContent = '✕';
     del.onclick = () => { calFeeds.splice(idx, 1); store.set('calFeeds', calFeeds); calRenderFeeds(); calSync(); };
-    row.append(chk, info, del);
+    row.append(chk, info, ed, del);
     el.appendChild(row);
   });
   if (!calFeeds.length) el.innerHTML = '<div class="hint">no feeds yet — add your calendar\'s secret ICS address below</div>';
@@ -8471,7 +8480,13 @@ print('BarPilot helper on http://127.0.0.1:8765 - usage /  calendars /ics  webho
 print('plan percentages: ' + ('ON (Claude Code sign-in found)' if user_token() else 'no sign-in found - transcript totals only'))
 HTTPServer(('127.0.0.1', 8765), H).serve_forever()
 `;
-$('#btnCmHelper').onclick = () => downloadBlob(new Blob([CM_HELPER_PY], { type: 'text/x-python' }), 'barpilot-usage-helper.py');
+function helperDownload(){
+  downloadBlob(new Blob([CM_HELPER_PY], { type: 'text/x-python' }), 'barpilot-usage-helper.py');
+  toast('barpilot-usage-helper.py — run it and leave it open: python3 barpilot-usage-helper.py (Mac) · py barpilot-usage-helper.py (Windows)', 'ok');
+}
+$('#btnCmHelper').onclick = helperDownload;
+$('#btnCalHelper').onclick = helperDownload;
+$('#btnOcHelper').onclick = helperDownload;
 let cmPlanCache = null, cmPlanAt = 0;
 async function cmPlanFetch(){
   if (cmPlanCache && Date.now() - cmPlanAt < 55000) return cmPlanCache;
@@ -8598,7 +8613,6 @@ $('#cmAmbient').onchange = () => {
 };
 $('#cmSource').onchange = () => {
   $('#cmAdminKey').style.display = $('#cmSource').value === 'admin' ? '' : 'none';
-  $('#btnCmHelper').style.display = $('#cmSource').value === 'plan' ? '' : 'none';
 };
 $('#btnCkAsk').onclick = ckAsk;
 $('#ckQ').addEventListener('keydown', e => { if (e.key === 'Enter') ckAsk(); });

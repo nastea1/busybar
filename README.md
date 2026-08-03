@@ -68,9 +68,12 @@ Destructive actions always ask for confirmation first.
   (`curl "http://127.0.0.1:8765/hook?state=on&label=ON%20AIR"`) wires up everything else —
   Stream Deck, Apple Shortcuts, PowerShell/AutoHotkey watchers. The bar releases when the
   call ends.
-- **One helper, four jobs**: the single stdlib-only Python helper now serves Claude usage,
+- **One helper, four jobs**: the single stdlib-only Python helper serves Claude usage,
   calendar feeds (providers send no CORS — a browser page can't fetch them directly), the
   on-call webhook, and in-call detection. Same file on Windows (`py`) and macOS (`python3`).
+  Get it with the **⬇ helper** buttons in the Claude, Calendar, and On-call cards (the page
+  generates it locally — no download from the internet), or grab the identical, reviewable
+  copy published here: [`barpilot-usage-helper.py`](barpilot-usage-helper.py).
 - **Matter pairing feedback**: instant warning when the bar's Wi-Fi can't support pairing,
   visible attempt counter instead of a silent wait.
 - **Broken-feature honesty**: Wi-Fi and Smart Home sections now open with a clear warning
