@@ -102,7 +102,7 @@ bootloader-stuck bar just sits there. The physical controls that actually matter
 | Power **off** | hold the OK / spin-dial button ~15 s |
 | Power **on** | hold BACK ~5 s |
 | Enter the bootloader (STM32 DFU) | hold OK + BACK together |
-| **Exit** the bootloader without flashing | plug into a computer, then `dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave` (it may print a `get_status` error — the bar still boots seconds later) |
+| **Exit** the bootloader without flashing | hold OK for 10–15 s — or, from a computer: `dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave` (it may print a `get_status` error — the bar still boots seconds later) |
 
 If the screen says "System error — restart device": power off (OK 15 s), then power
 on (BACK 5 s). There is no reboot API.
