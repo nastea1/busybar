@@ -29,6 +29,10 @@ pixel art, a 92-animation gallery, playlists, and a raw API console.
 If your browser is picky about `file://` pages, serve the folder instead:
 `python3 -m http.server` → http://localhost:8000/barpilot.html
 
+BarPilot checks for new releases daily — a green **⬆** chip appears in the top bar when
+one is out, and clicking it updates in place (Chrome/Edge) or downloads the new file.
+Settings live in your browser and survive updates.
+
 ## What's inside
 
 ![Quick Status — meetings, presets, custom messages, the ticker with its stamp picker, weekly schedule and night mode](docs/quick-status.png)
@@ -36,7 +40,7 @@ If your browser is picky about `file://` pages, serve the folder instead:
 | Section | Covers |
 |---|---|
 | Quick Status | **ticker** (rotating message board + live crypto prices, per-message colors + stamps + animated stamps), **weekly busy schedule** (recurring auto-meeting blocks), **night mode** (dim / display-off / away-message on a timer or nightly schedule), one-click presets (ON AIR / FOCUS / DND / BACK AT…), scrolling messages, **meeting mode** (flashing red banner + live countdown + blinking LED, pickable banner text), END BUSY reset, desktop shortcut generator (`.cmd` / `.command`) |
-| Calendar | **ICS calendar feeds → automatic meeting mode**: Google, Outlook / Microsoft 365 (incl. **Teams** meetings), iCloud, Fastmail, Calendly, 8x8/Zoom-synced events — the bar goes BUSY when events start (configurable lead, event title as banner, duration cap; daily/weekly recurrence). **On-call hook**: auto-BUSY while you're actually in a call — Windows watches the OS mic/camera-in-use flags (any call app), macOS detects Zoom, and a local webhook (`curl 127.0.0.1:8765/hook?state=on`) wires up everything else (Stream Deck, Shortcuts, watchers). Feeds and call state go through the local helper — providers block direct browser fetches |
+| Calendar | **ICS calendar feeds → automatic meeting mode**: Google, Outlook / Microsoft 365 (incl. **Teams** meetings), iCloud, Fastmail, Calendly, 8x8/Zoom-synced events — the bar goes BUSY when events start (configurable lead, event title as banner, duration cap; daily/weekly recurrence). **On-call hook**: auto-BUSY while you're actually in a call — Windows watches the OS mic/camera-in-use flags (any call app; implemented, not yet field-tested), macOS reads ControlCenter's sensor attributions (any app using mic/camera), and a local webhook (`curl 127.0.0.1:8765/hook?state=on`) wires up everything else (Stream Deck, Shortcuts, watchers). Banner text, display flash and LED blink are configurable. Feeds and call state go through the local helper — providers block direct browser fetches |
 | Dashboard | device / firmware / system / power status, log dump |
 | Timer | start/pause/resume/stop sessions (simple, infinite, interval), both timer profiles, raw snapshot JSON |
 | Draw | full canvas composer: text, rectangles, images, animations, countdowns; priority, LED blink, JSON mode; audio; asset upload |
@@ -55,33 +59,26 @@ If your browser is picky about `file://` pages, serve the folder instead:
 
 Destructive actions always ask for confirmation first.
 
-## Recent fixes (v1.14)
+## Recent fixes (v1.16)
 
-- **Calendar integration**: add your calendars' secret ICS addresses (Google; Outlook /
-  Microsoft 365 — which is where **Teams meetings** live; iCloud; Fastmail; Calendly;
-  8x8/Zoom events synced into any of them) and the bar goes BUSY automatically when events
-  start — configurable lead time, event title as the banner, duration cap, daily/weekly
-  recurrence. One-click `.ics` file import works with no helper at all.
-- **On-call hooks**: auto-BUSY while you're actually in a call. Windows watches the OS
-  microphone/camera-in-use flags (catches any call app — Teams, Zoom, 8x8, Meet…), macOS
-  detects Zoom's in-meeting process, and a local webhook
-  (`curl "http://127.0.0.1:8765/hook?state=on&label=ON%20AIR"`) wires up everything else —
-  Stream Deck, Apple Shortcuts, PowerShell/AutoHotkey watchers. The bar releases when the
-  call ends.
-- **One helper, four jobs**: the single stdlib-only Python helper serves Claude usage,
-  calendar feeds (providers send no CORS — a browser page can't fetch them directly), the
-  on-call webhook, and in-call detection. Same file on Windows (`py`) and macOS (`python3`).
-  Get it with the **⬇ helper** buttons in the Claude, Calendar, and On-call cards (the page
-  generates it locally — no download from the internet), or grab the identical, reviewable
-  copy published here: [`barpilot-usage-helper.py`](barpilot-usage-helper.py).
-- **Matter pairing feedback**: instant warning when the bar's Wi-Fi can't support pairing,
-  visible attempt counter instead of a silent wait.
-- **Broken-feature honesty**: Wi-Fi and Smart Home sections now open with a clear warning
-  banner while the firmware Wi-Fi wedge (below) is unfixed — the controls stay for when a
-  firmware fix lands.
+- **macOS any-app call detection**: the helper now reads ControlCenter's live sensor
+  attributions (the same registry that drives the orange mic dot) — the bar goes BUSY when
+  *any* app uses the microphone or camera (Teams, Zoom, 8x8, Meet, FaceTime, Voice Memos…),
+  and it even knows which app. Windows uses the OS mic/camera-in-use flags (implemented,
+  not yet field-tested — reports welcome).
+- **On-call behavior is configurable**: banner text (default ON A CALL), flash display
+  on/off, blink LED on/off — per-call settings independent from meeting mode's.
+- **Update notifications**: BarPilot checks GitHub for a newer release once a day and shows
+  a green ⬆ chip in the top bar (your usage never leaves the machine — it's one anonymous
+  API call).
+- **One-click self-update**: the chip downloads the new version straight from this repo —
+  on Chrome/Edge you can overwrite your existing barpilot.html in place; elsewhere it saves
+  a fresh copy. Settings live in the browser's storage and carry over automatically.
+- v1.15: the helper became discoverable (⬇ buttons in the Claude, Calendar and On-call
+  cards) and reviewable (published as `barpilot-usage-helper.py`); calendar feeds became
+  editable.
 
 Earlier releases: see the [release notes](https://github.com/nastea1/barpilot/releases).
-
 ## Known issues (pending)
 
 - **The bar's Wi-Fi stack can wedge** (observed on fw 1.1.1): stuck on "connecting" even from

@@ -6,7 +6,8 @@
 #            GET /ics?url=https://...   - the URL is only ever sent to the provider
 #   /hook    on-call webhook: GET/POST /hook?state=on|off[&label=..][&minutes=N]
 #   /state   {hook, oncall} - oncall auto-detection: Windows = OS mic/camera
-#            in-use flags (any call app); macOS = Zoom in-meeting process
+#            in-use flags (any call app); macOS = ControlCenter sensor
+#            attributions from the system log (any app using mic/camera) + Zoom
 # Token discovery for plan percentages:
 #   1. BARPILOT_TOKEN env var  2. file path as first argument
 #   3. macOS Keychain "Claude Code-credentials"  4. ~/.claude/.credentials.json
@@ -69,6 +70,34 @@ def compute():
     if out['plan']: out['source'] = 'anthropic-oauth-usage + transcripts'
     _cache.update(t=now, data=out)
     return out
+_macmic = {'t': 0.0, 'active': False, 'srcs': [], 'seeded': False}
+def mac_mic_detect():
+    now = time.time()
+    if now - _macmic['t'] < 4:
+        return list(_macmic['srcs']) if _macmic['active'] else []
+    _macmic['t'] = now
+    look = '25s' if _macmic['seeded'] else '10m'
+    try:
+        out = subprocess.run(['log', 'show', '--last', look, '--style', 'compact', '--predicate',
+            'subsystem == "com.apple.controlcenter" AND eventMessage CONTAINS "Sorted active attributions"'],
+            capture_output=True, text=True, timeout=25).stdout
+        lines = [l for l in out.splitlines() if 'Sorted active attributions' in l]
+        if lines:
+            last = lines[-1]
+            mics = []
+            for tag in ('[mic] ', '[cam] '):
+                idx = 0
+                while True:
+                    k = last.find(tag, idx)
+                    if k < 0: break
+                    end = last.find(' (', k)
+                    if end > k: mics.append(last[k + len(tag):end].strip())
+                    idx = k + len(tag)
+            _macmic['active'] = bool(mics)
+            _macmic['srcs'] = sorted(set(mics))
+        _macmic['seeded'] = True
+    except Exception: pass
+    return list(_macmic['srcs']) if _macmic['active'] else []
 def oncall_detect():
     srcs = []
     try:
@@ -94,12 +123,17 @@ def oncall_detect():
                 scan(base + SEP + dev, hits)
                 scan(base + SEP + dev + SEP + 'NonPackaged', hits)
                 if hits: srcs.append(dev)
+        elif sys.platform == 'darwin':
+            srcs.extend(mac_mic_detect())
+            for proc in ('caphost', 'CptHost'):
+                if subprocess.run(['pgrep', '-x', proc], capture_output=True).returncode == 0:
+                    srcs.append('zoom'); break
         else:
             for proc in ('caphost', 'CptHost'):
                 if subprocess.run(['pgrep', '-x', proc], capture_output=True).returncode == 0:
                     srcs.append('zoom'); break
     except Exception: pass
-    return srcs
+    return sorted(set(srcs))
 def fetch_ics(url):
     u = urllib.parse.urlparse(url)
     if u.scheme not in ('https', 'http'): raise ValueError('https only')

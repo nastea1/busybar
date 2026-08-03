@@ -193,7 +193,7 @@ canvas.screen{image-rendering:pixelated;display:block;background:#000}
 <body>
 
 <div id="topbar">
-  <div id="logo"><div class="led"></div><span><b>Bar</b>Pilot</span><span class="ver">v1.15</span></div>
+  <div id="logo"><div class="led"></div><span><b>Bar</b>Pilot</span><span class="ver">v1.16</span><span id="updChip" style="display:none;cursor:pointer;color:var(--green);font-weight:800;margin-left:6px"></span></div>
   <div class="tb-field">Device <input id="hostInput" placeholder="10.0.4.20" spellcheck="false"></div>
   <div class="tb-field">API key <input id="tokenInput" type="password" placeholder="(none)" style="width:100px" autocomplete="off"></div>
   <div id="connDot" title="connection"></div>
@@ -381,6 +381,8 @@ canvas.screen{image-rendering:pixelated;display:block;background:#000}
       <div class="row">
         <label class="chk"><input type="checkbox" id="ocOn"> auto-BUSY while on a call</label>
         <label class="f">banner<input id="ocLabel" value="ON A CALL" style="width:140px"></label>
+        <label class="chk"><input type="checkbox" id="ocFlash" checked>flash display</label>
+        <label class="chk"><input type="checkbox" id="ocLed" checked>blink LED</label>
         <button id="btnOcHelper" class="small" title="call detection and the webhook live in the local helper">⬇ helper</button>
         <span class="hint" id="ocStatus"></span>
       </div>
@@ -3031,7 +3033,7 @@ let meet = store.get('meeting', null), meetTimer = null, meetPhase = 0, meetErrS
    and device-started cards don't even appear in /api/busy/snapshot. So meeting mode
    is a pure canvas overlay: countdown + LED blink keep running device-side even if
    the page closes (elements carry the full remaining time as their timeout). */
-async function meetingStart(min){
+async function meetingStart(min, opts){
   if (!(min > 0)) return toast('minutes must be > 0', 'err');
   const s = await api('GET', '/api/busy/snapshot');
   if (s.ok && s.data.snapshot && s.data.snapshot.type !== 'NOT_STARTED'){
@@ -3041,7 +3043,10 @@ async function meetingStart(min){
       busy_bar_settings: s.data.snapshot.busy_bar_settings || BAR_DEF }, snapshot_timestamp_ms: Date.now() } });
     await new Promise(r => setTimeout(r, 700));
   }
-  meet = { until: Date.now() + min * 60000, label: meetLabelValue() }; store.set('meeting', meet);
+  meet = { until: Date.now() + min * 60000, label: meetLabelValue() };
+  if (opts && opts.flash !== undefined) meet.flash = opts.flash;
+  if (opts && opts.led !== undefined) meet.led = opts.led;
+  store.set('meeting', meet);
   meetErrShown = false; meetLastDraw = 0; meetNeedFull = true;
   /* the bar renders the countdown against ITS clock — measure the skew so
      15 min reads 15:00 on the bar, not 15:00:0x */
@@ -3064,9 +3069,10 @@ async function meetTick(){
   $('#meetUntil').textContent = 'until ' + new Date(meet.until).toLocaleTimeString();
   npUpdate();
   if (left <= 0) return meetingEnd(true);
-  const flash = $('#meetFlash').checked;
+  const flash = meet.flash !== undefined ? meet.flash : $('#meetFlash').checked;
+  const led = meet.led !== undefined ? meet.led : $('#meetLed').checked;
   /* static mode: redraw every 3 s so the LED keeps blinking (each draw pulses it), else 20 s */
-  if (!flash && Date.now() - meetLastDraw < ($('#meetLed').checked ? 3000 : 20000)) return;
+  if (!flash && Date.now() - meetLastDraw < (led ? 3000 : 20000)) return;
   meetPhase ^= 1;
   const bright = flash ? !!meetPhase : true;
   const tmo = Math.max(5, Math.ceil(left / 1000)); /* survives page close */
@@ -3087,7 +3093,7 @@ async function meetTick(){
         show_hours: 'when_non_zero', color: '#FFFFFFFF', x: 71, y: 8, align: 'mid_right', display: 'front', timeout: tmo }];
   }
   const p = { application_name: MEET_APP, priority: 95, elements: els };
-  if ($('#meetLed').checked) p.led_notification_color = '#FF0000FF';
+  if (led) p.led_notification_color = '#FF0000FF';
   const r = await api('POST', '/api/display/draw', { json: p, probe: true });
   if (r.ok){
     meetLastDraw = Date.now(); meetNeedFull = false;
@@ -7878,6 +7884,59 @@ setInterval(() => {
   }
 }, 30000);
 
+/* ================= UPDATE CHECK + SELF-UPDATE ================= */
+const APP_VERSION = '1.16';
+function cmpVer(a, b){
+  const pa = String(a).split('.'), pb = String(b).split('.');
+  for (let i = 0; i < 3; i++){ const d = (Number(pa[i]) || 0) - (Number(pb[i]) || 0); if (d) return d; }
+  return 0;
+}
+async function updateCheck(force){
+  try {
+    if (!force && Date.now() - store.get('updCheckAt', 0) < 20*3600000){
+      const l = store.get('updLatest', '');
+      if (l && cmpVer(l, APP_VERSION) > 0) updateOffer(l);
+      return;
+    }
+    store.set('updCheckAt', Date.now());
+    const r = await fetch('https://api.github.com/repos/nastea1/barpilot/releases/latest', { signal: AbortSignal.timeout(8000) });
+    if (!r.ok) return;
+    const latest = String((await r.json()).tag_name || '').replace(/^v/, '');
+    store.set('updLatest', latest);
+    if (latest && cmpVer(latest, APP_VERSION) > 0) updateOffer(latest);
+  } catch(e){ /* offline is fine — try again another day */ }
+}
+function updateOffer(latest){
+  const c = $('#updChip');
+  c.textContent = '⬆ v' + latest;
+  c.title = 'BarPilot v' + latest + ' is out — click to update (settings carry over)';
+  c.style.display = '';
+  c.onclick = () => selfUpdate(latest);
+  toast('BarPilot v' + latest + ' is out — click the green ⬆ in the top bar to update. Your settings live in the browser and carry over.', 'ok');
+}
+async function selfUpdate(latest){
+  toast('Downloading v' + latest + ' from GitHub…');
+  let text;
+  try {
+    const r = await fetch('https://raw.githubusercontent.com/nastea1/barpilot/main/barpilot.html', { signal: AbortSignal.timeout(30000) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    text = await r.text();
+  } catch(e){ return toast('Download failed: ' + (e.message || e), 'err'); }
+  if (!text.includes('BarPilot') || text.length < 100000) return toast('Downloaded file looks wrong — aborting', 'err');
+  if (window.showSaveFilePicker){
+    try {
+      const h = await showSaveFilePicker({ suggestedName: 'barpilot.html', types: [{ description: 'HTML page', accept: { 'text/html': ['.html'] } }] });
+      const w = await h.createWritable();
+      await w.write(text);
+      await w.close();
+      return toast('Saved v' + latest + ' — if you overwrote your barpilot.html, just reload. Settings carry over automatically.', 'ok');
+    } catch(e){ if (e.name === 'AbortError') return toast('Update cancelled', 'ok'); /* otherwise fall through to download */ }
+  }
+  downloadBlob(new Blob([text], { type: 'text/html' }), 'barpilot.html');
+  toast('v' + latest + ' downloaded — replace your barpilot.html with it. Settings carry over automatically.', 'ok');
+}
+setTimeout(() => updateCheck(false), 4000);
+
 /* ================= CALENDAR + ON-CALL ================= */
 const HELPER_BASE = 'http://127.0.0.1:8765';
 let calFeeds = store.get('calFeeds', []);
@@ -8102,7 +8161,7 @@ async function ocPoll(){
         ocActive = true;
         const label = (hookOn && s.hook.label) || asciiOnly($('#ocLabel').value) || 'ON A CALL';
         $('#meetLabel').value = '__custom'; $('#meetLabelCustom').value = label;
-        await meetingStart(180); /* rolling — ends when the call does (3 h safety cap) */
+        await meetingStart(180, { flash: $('#ocFlash').checked, led: $('#ocLed').checked }); /* ends when the call does (3 h safety cap) */
         toast('On call — bar is BUSY', 'ok');
       }
     } else if (ocActive && ++ocOffStreak >= 2){ /* ~10 s debounce for mic flickers */
@@ -8114,8 +8173,11 @@ async function ocPoll(){
     $('#ocStatus').textContent = 'helper not running — Claude section → ⬇ usage helper, keep it open';
   }
 }
+function ocSave(){
+  store.set('oncall', { on: $('#ocOn').checked, label: $('#ocLabel').value, flash: $('#ocFlash').checked, led: $('#ocLed').checked });
+}
 function ocApply(){
-  store.set('oncall', { on: $('#ocOn').checked, label: $('#ocLabel').value });
+  ocSave();
   $('#ocState').textContent = $('#ocOn').checked ? 'watching' : 'off';
   $('#ocState').className = 'badge ' + ($('#ocOn').checked ? 'green' : 'gray');
   if (ocTimer) ocTimer.stop();
@@ -8124,10 +8186,17 @@ function ocApply(){
   else $('#ocStatus').textContent = '';
 }
 $('#ocOn').onchange = ocApply;
-$('#ocLabel').onchange = () => store.set('oncall', { on: $('#ocOn').checked, label: $('#ocLabel').value });
+$('#ocLabel').onchange = ocSave;
+$('#ocFlash').onchange = ocSave;
+$('#ocLed').onchange = ocSave;
 {
   const c = store.get('oncall', null);
-  if (c){ $('#ocOn').checked = !!c.on; $('#ocLabel').value = c.label || 'ON A CALL'; }
+  if (c){
+    $('#ocOn').checked = !!c.on;
+    $('#ocLabel').value = c.label || 'ON A CALL';
+    if (c.flash !== undefined) $('#ocFlash').checked = !!c.flash;
+    if (c.led !== undefined) $('#ocLed').checked = !!c.led;
+  }
   if ($('#ocOn').checked) ocApply();
 }
 
@@ -8341,7 +8410,8 @@ const CM_HELPER_PY = `#!/usr/bin/env python3
 #            GET /ics?url=https://...   - the URL is only ever sent to the provider
 #   /hook    on-call webhook: GET/POST /hook?state=on|off[&label=..][&minutes=N]
 #   /state   {hook, oncall} - oncall auto-detection: Windows = OS mic/camera
-#            in-use flags (any call app); macOS = Zoom in-meeting process
+#            in-use flags (any call app); macOS = ControlCenter sensor
+#            attributions from the system log (any app using mic/camera) + Zoom
 # Token discovery for plan percentages:
 #   1. BARPILOT_TOKEN env var  2. file path as first argument
 #   3. macOS Keychain "Claude Code-credentials"  4. ~/.claude/.credentials.json
@@ -8404,6 +8474,34 @@ def compute():
     if out['plan']: out['source'] = 'anthropic-oauth-usage + transcripts'
     _cache.update(t=now, data=out)
     return out
+_macmic = {'t': 0.0, 'active': False, 'srcs': [], 'seeded': False}
+def mac_mic_detect():
+    now = time.time()
+    if now - _macmic['t'] < 4:
+        return list(_macmic['srcs']) if _macmic['active'] else []
+    _macmic['t'] = now
+    look = '25s' if _macmic['seeded'] else '10m'
+    try:
+        out = subprocess.run(['log', 'show', '--last', look, '--style', 'compact', '--predicate',
+            'subsystem == "com.apple.controlcenter" AND eventMessage CONTAINS "Sorted active attributions"'],
+            capture_output=True, text=True, timeout=25).stdout
+        lines = [l for l in out.splitlines() if 'Sorted active attributions' in l]
+        if lines:
+            last = lines[-1]
+            mics = []
+            for tag in ('[mic] ', '[cam] '):
+                idx = 0
+                while True:
+                    k = last.find(tag, idx)
+                    if k < 0: break
+                    end = last.find(' (', k)
+                    if end > k: mics.append(last[k + len(tag):end].strip())
+                    idx = k + len(tag)
+            _macmic['active'] = bool(mics)
+            _macmic['srcs'] = sorted(set(mics))
+        _macmic['seeded'] = True
+    except Exception: pass
+    return list(_macmic['srcs']) if _macmic['active'] else []
 def oncall_detect():
     srcs = []
     try:
@@ -8429,12 +8527,17 @@ def oncall_detect():
                 scan(base + SEP + dev, hits)
                 scan(base + SEP + dev + SEP + 'NonPackaged', hits)
                 if hits: srcs.append(dev)
+        elif sys.platform == 'darwin':
+            srcs.extend(mac_mic_detect())
+            for proc in ('caphost', 'CptHost'):
+                if subprocess.run(['pgrep', '-x', proc], capture_output=True).returncode == 0:
+                    srcs.append('zoom'); break
         else:
             for proc in ('caphost', 'CptHost'):
                 if subprocess.run(['pgrep', '-x', proc], capture_output=True).returncode == 0:
                     srcs.append('zoom'); break
     except Exception: pass
-    return srcs
+    return sorted(set(srcs))
 def fetch_ics(url):
     u = urllib.parse.urlparse(url)
     if u.scheme not in ('https', 'http'): raise ValueError('https only')
