@@ -193,7 +193,7 @@ canvas.screen{image-rendering:pixelated;display:block;background:#000}
 <body>
 
 <div id="topbar">
-  <div id="logo"><div class="led"></div><span><b>Bar</b>Pilot</span><span class="ver">v1.16</span><span id="updChip" style="display:none;cursor:pointer;color:var(--green);font-weight:800;margin-left:6px"></span></div>
+  <div id="logo"><div class="led"></div><span><b>Bar</b>Pilot</span><span class="ver">v1.17</span><span id="bmChip" style="display:none;margin-left:6px;padding:1px 6px;border-radius:10px;background:#1d3a2a;color:#5fdc9a;font-size:10px;font-weight:800;letter-spacing:.5px" title="BarMetal firmware detected — Wi-Fi wedge fixes, real dimming and the reboot API are available">BARMETAL</span><span id="updChip" style="display:none;cursor:pointer;color:var(--green);font-weight:800;margin-left:6px"></span></div>
   <div class="tb-field">Device <input id="hostInput" placeholder="10.0.4.20" spellcheck="false"></div>
   <div class="tb-field">API key <input id="tokenInput" type="password" placeholder="(none)" style="width:100px" autocomplete="off"></div>
   <div id="connDot" title="connection"></div>
@@ -258,6 +258,8 @@ canvas.screen{image-rendering:pixelated;display:block;background:#000}
         <div class="chip focus" data-preset="FOCUS">🎧 FOCUS</div>
         <div class="chip dnd" data-preset="DO NOT DISTURB">⛔ DO NOT DISTURB</div>
         <div class="chip" data-preset="__backat">🕐 BACK AT…</div>
+        <div class="chip free" data-preset="AVAILABLE">🟢 AVAILABLE</div>
+        <div class="chip free" data-preset="COME IN">👋 COME IN</div>
         <div class="chip free" data-preset="__clear">✅ CLEAR</div>
       </div>
     </div>
@@ -327,6 +329,7 @@ canvas.screen{image-rendering:pixelated;display:block;background:#000}
         <label class="f">from<input id="nnFrom" type="time" value="22:00"></label>
         <label class="f">to<input id="nnTo" type="time" value="07:00"></label>
       </div>
+      <div class="hint bmOnly" style="color:#5fdc9a;display:none"><b>✓ BarMetal firmware:</b> dimming uses the panel's real brightness (stock firmware's curve bottoms out at 25 %), so "display off" is a true hardware off and "dim" is a genuinely dim panel instead of dark-painted pixels.</div>
       <div class="hint">Night mode owns both displays while active: <b>display off</b> = black screens (LEDs off), <b>dim</b> = a faint clock at your glow level, <b>dim + away message</b> = a faint scrolling message. The big back screen keeps the device's own already-dim clock — the firmware draws it above canvas apps. (The brightness setting is accepted but visibly inert on fw 1.1.1, so BarPilot dims by owning the pixels instead.) The schedule and timed restore need this page open; everything expires on its own either way.</div>
     </div>
     <div class="card">
@@ -769,6 +772,15 @@ canvas.screen{image-rendering:pixelated;display:block;background:#000}
   <div class="section" id="sec-settings">
     <h2>Settings</h2>
     <p class="sub">/api/name · /api/display/brightness · /api/audio/volume · /api/access</p>
+    <div class="card bmOnly" style="border-color:#1d5a3a;display:none">
+      <h3>⟳ Reboot <span class="badge green">BarMetal</span></h3>
+      <div class="row">
+        <button id="btnBmRebootWifi">Wi-Fi radio only</button>
+        <button id="btnBmRebootMcu">Main MCU</button>
+        <button id="btnBmRebootAll" class="danger">Whole device</button>
+      </div>
+      <div class="hint">Stock firmware has no software reboot at all — a wedged device has to be recovered by hand. <b>Wi-Fi radio only</b> is the useful one: it clears a stuck radio in seconds while animations, meetings and the ticker keep running.</div>
+    </div>
     <div class="card">
       <h3>Device name</h3>
       <div class="row">
@@ -836,8 +848,14 @@ canvas.screen{image-rendering:pixelated;display:block;background:#000}
   <div class="section" id="sec-wifi">
     <h2>Wi-Fi</h2>
     <p class="sub">/api/wifi/status · /api/wifi/networks · /api/wifi/connect · /api/wifi/disconnect</p>
-        <div class="card" style="border-color:#7a2a1a">
-      <div class="hint" style="color:#ff8a70"><b>⚠ Known-broken on firmware 1.1.1:</b> the bar's Wi-Fi co-processor can wedge itself — stuck on "connecting" even after forgetting the network and cold-booting, with every radio command timing out. Nothing this page (or you) can configure fixes it; a firmware report is filed. See the README's "Known issues" and the unbricking cheatsheet. These controls are left in place for when a firmware fix lands.</div>
+        <div class="card bmStockOnly" style="border-color:#7a2a1a">
+      <div class="hint" style="color:#ff8a70"><b>⚠ Known-broken on stock firmware 1.1.1:</b> the bar's Wi-Fi co-processor can wedge itself — stuck on "connecting" even after forgetting the network and cold-booting, with every radio command timing out. Nothing this page (or you) can configure fixes it. <b><a href="https://github.com/nastea1/barmetal" target="_blank" rel="noopener" style="color:#ff8a70">BarMetal firmware</a> fixes it</b> (request watchdog, forget-from-any-state, bounded rejoin) and adds a radio restart button here.</div>
+    </div>
+    <div class="card bmOnly" style="border-color:#1d5a3a;display:none">
+      <div class="row">
+        <span class="hint" style="color:#5fdc9a;flex:1;min-width:240px"><b>✓ BarMetal firmware:</b> the Wi-Fi wedge fixes are active — requests are bounded by a watchdog, Forget works from any state, and the radio can be restarted on its own without touching the display.</span>
+        <button id="btnBmWifiReboot">⟳ Restart Wi-Fi radio</button>
+      </div>
     </div>
 <div class="card">
       <h3>Status <button class="small" id="btnWifiRefresh" style="float:right">Refresh</button></h3>
@@ -885,8 +903,14 @@ canvas.screen{image-rendering:pixelated;display:block;background:#000}
   <div class="section" id="sec-smarthome">
     <h2>Smart Home (Matter)</h2>
     <p class="sub">/api/smart_home/pairing · /api/smart_home/switch</p>
-        <div class="card" style="border-color:#7a2a1a">
-      <div class="hint" style="color:#ff8a70"><b>⚠ Currently blocked on firmware 1.1.1:</b> Matter pairing depends on the bar's Wi-Fi, and the Wi-Fi co-processor is wedged (see the Wi-Fi section / README "Known issues") — the Matter stack answers 503 until that's fixed. Pairing controls are left in place for when firmware recovers.</div>
+        <div class="card bmStockOnly" style="border-color:#7a2a1a">
+      <div class="hint" style="color:#ff8a70"><b>⚠ Often blocked on stock firmware 1.1.1:</b> Matter pairing depends on the bar's Wi-Fi, and the Wi-Fi co-processor can wedge (see the Wi-Fi section) — the Matter stack then answers 503 indefinitely. <b><a href="https://github.com/nastea1/barmetal" target="_blank" rel="noopener" style="color:#ff8a70">BarMetal firmware</a></b> fixes the underlying Wi-Fi failure.</div>
+    </div>
+    <div class="card bmOnly" style="border-color:#1d5a3a;display:none">
+      <div class="row">
+        <span class="hint" style="color:#5fdc9a;flex:1;min-width:240px"><b>✓ BarMetal firmware:</b> if pairing stalls, restart just the radio and try again — no full reboot needed.</span>
+        <button id="btnBmShWifi">⟳ Restart Wi-Fi radio</button>
+      </div>
     </div>
 <div class="card">
       <h3>Commissioning <button class="small" id="btnShRefresh" style="float:right">Refresh</button></h3>
@@ -985,9 +1009,11 @@ canvas.screen{image-rendering:pixelated;display:block;background:#000}
       <h3>Manual firmware upload</h3>
       <div class="warn">Uploads a firmware TAR and reboots the device. Only use packages you trust.</div>
       <div class="row">
-        <input type="file" id="fwFile" accept=".tar">
+        <input type="file" id="fwFile" accept=".tar,.tgz,.gz">
         <button id="btnFwUpload" class="danger">Upload &amp; flash</button>
       </div>
+      <div id="fwPreflight" class="hint" style="margin-top:6px"></div>
+      <div class="hint" style="margin-top:6px">Pick a file and BarPilot inspects it before anything is sent: it reads the bundle's manifest and checks the hardware target, the security flags (a <b>secure</b> device rejects bundles that don't declare them) and whether the package would replace the Wi-Fi co-processor firmware. <b><a href="https://github.com/nastea1/barmetal/releases" target="_blank" rel="noopener">BarMetal releases</a></b> — use the <span class="mono">host-update</span> bundle on a secure device.</div>
       <progress id="fwProg" value="0" max="100" style="display:none"></progress>
     </div>
   </div>
@@ -1611,6 +1637,7 @@ async function pollTop(){
   const r = await api('GET', '/api/status', { probe: true, timeout: 6000 });
   if (r.ok && r.data && typeof r.data === 'object'){
     clockGuard();
+    bmDetect(false);
     const d = r.data;
     if (d.firmware) $('#sumFw').textContent = d.firmware.version;
     if (d.power){
@@ -2486,6 +2513,11 @@ async function settingsLoad(){
   const a = await api('GET', '/api/access');
   if (a.ok){ $('#accessMode').value = a.data.mode; $('#accessCur').textContent = 'current: ' + a.data.mode + (a.data.mode === 'key' ? (a.data.key_valid ? ' (key set)' : ' (key INVALID)') : ''); }
 }
+$('#btnBmRebootWifi').onclick = () => bmReboot('wifi', 'Wi-Fi radio');
+$('#btnBmRebootMcu').onclick = () => bmReboot('mcu', 'Main MCU');
+$('#btnBmRebootAll').onclick = () => bmReboot('all', 'Whole device');
+$('#btnBmWifiReboot').onclick = () => bmReboot('wifi', 'Wi-Fi radio');
+$('#btnBmShWifi').onclick = () => bmReboot('wifi', 'Wi-Fi radio');
 $('#btnNameSet').onclick = () => act(api('POST', '/api/name', { json: { name: $('#devName').value } }), 'Name set').then(r => r.ok && pollTop());
 $('#briSlider').oninput = () => { $('#briVal').textContent = $('#briSlider').value; $('#briManual').checked = true; };
 $('#btnBriSet').onclick = () => {
@@ -2853,7 +2885,10 @@ $('#btnAuSet').onclick = async () => {
 };
 $('#btnFwUpload').onclick = async () => {
   const f = $('#fwFile').files[0];
-  if (!f) return toast('choose a firmware .tar first', 'err');
+  if (!f) return toast('choose a firmware bundle first', 'err');
+  if (fwPreflightOk === null) await fwPreflight(f);
+  if (fwPreflightOk === false)
+    return toast('This bundle is not compatible with this device — see the checks above. Nothing was uploaded.', 'err');
   if (await confirmAction('Flash firmware', 'Upload "' + f.name + '" (' + fmtBytes(f.size) + ') and flash it?\nThe device will reboot. Do not power it off.')){
     const r = await uploadXhr('POST', '/api/update', {}, f, $('#fwProg'));
     if (r.ok) toast('Update initiated — device is rebooting', 'ok'); else toast(errText(r), 'err');
@@ -3020,7 +3055,8 @@ $$('#sec-quick .chip').forEach(ch => ch.onclick = () => {
     if (t) quickMsg('BACK AT ' + t.toUpperCase(), '#FFB340FF', 0, true);
     return;
   }
-  const colors = { 'ON AIR': '#FF3B30FF', 'FOCUS': '#FFB340FF', 'DO NOT DISTURB': '#FF3B30FF' };
+  const colors = { 'ON AIR': '#FF3B30FF', 'FOCUS': '#FFB340FF', 'DO NOT DISTURB': '#FF3B30FF',
+                   'AVAILABLE': '#34C759FF', 'COME IN': '#34C759FF' };
   quickMsg(p, colors[p] || '#FFFFFFFF', 0, true);
 });
 $('#btnQmSend').onclick = () => quickMsg($('#qmText').value, rgba8($('#qmColor')), Number($('#qmDur').value), $('#qmLed').checked);
@@ -7556,20 +7592,26 @@ async function nnApply(mode, minutes, fromSched){
     const b = await api('GET', '/api/display/brightness', { probe: true });
     if (b.ok && b.data.value != null) prevBri = String(b.data.value);
   }
-  /* fw 1.1.1 accepts the brightness API but it visibly does nothing, and apps don't
-     composite (highest priority owns the whole screen) — so night mode OWNS both
-     displays at priority 94 and dims by drawing: black pixels = LEDs off */
+  /* Stock fw 1.1.1 accepts the brightness API but its curve bottoms out at 25 %, and
+     apps don't composite (highest priority owns the whole screen) — so night mode OWNS
+     both displays at priority 94 and dims by drawing: black pixels = LEDs off.
+     BarMetal fixes the curve (0 is a real hardware off), so there the panel itself is
+     dimmed and the overlay only carries the clock/away message. */
   if (nn) await api('DELETE', '/api/display/draw', { query: { application_name: 'busy_night' }, probe: true }); /* mode change: drop previous night elements */
   const glow = Math.max(1, Math.min(50, Number($('#nnDim').value) || 12));
   if (mode !== 'msg')
     await api('POST', '/api/display/brightness', { query: { value: mode === 'off' ? '0' : String(glow) }, probe: true });
   const tmo = minutes > 0 ? Math.min(minutes * 60 + 60, 43200) : 43200;
   const ch = Math.max(10, Math.round(glow * 2.2));
-  const dimHex = '#' + [ch, ch, Math.min(255, ch + 14)].map(v => v.toString(16).padStart(2, '0').toUpperCase()).join('') + 'FF';
-  const els = [
+  /* on BarMetal the hardware is already dim, so draw at full white and let the panel
+     brightness do the work; on stock we fake dimness with a dark colour */
+  const dimHex = bmIs ? '#FFFFFFFF'
+    : '#' + [ch, ch, Math.min(255, ch + 14)].map(v => v.toString(16).padStart(2, '0').toUpperCase()).join('') + 'FF';
+  const els = [];
+  /* BarMetal turns the panel truly off, so blackout rectangles are pointless there */
+  if (!(bmIs && mode === 'off')) els.push(
     { id: 'a1', type: 'rectangle', x: 0, y: 0, width: 72, height: 16, fill: 'solid', fill_colors: ['#000000FF'], border_width: 0, display: 'front', timeout: tmo },
-    { id: 'a2', type: 'rectangle', x: 0, y: 0, width: 80, height: 80, fill: 'solid', fill_colors: ['#000000FF'], border_width: 0, display: 'back', timeout: tmo },
-  ];
+    { id: 'a2', type: 'rectangle', x: 0, y: 0, width: 80, height: 80, fill: 'solid', fill_colors: ['#000000FF'], border_width: 0, display: 'back', timeout: tmo });
   if (mode === 'dim')
     els.push({ id: 'c', type: 'text', text: nnClockText(), font: 'bold', color: dimHex, x: 36, y: 8, align: 'center', display: 'front', timeout: tmo });
   if (mode === 'msg' || mode === 'dimmsg'){
@@ -7584,7 +7626,8 @@ async function nnApply(mode, minutes, fromSched){
       x: 13, y: 8, align: 'mid_left', display: 'front', timeout: tmo,
       width: 58, scroll_rate: 1200, scroll_start_delay: 1000, scroll_repeat_delay: 3000 });
   }
-  await api('POST', '/api/display/draw', { json: { application_name: 'busy_night', priority: 94, elements: els }, probe: true });
+  if (els.length)
+    await api('POST', '/api/display/draw', { json: { application_name: 'busy_night', priority: 94, elements: els }, probe: true });
   nn = { mode, until: untilMs, prevBri, sched: !!fromSched, tmo, dimHex };
   store.set('night', nn);
   nnBadge();
@@ -7883,6 +7926,101 @@ setInterval(() => {
     toast('Scheduled block: ' + b.label + ' until ' + b.to, 'ok');
   }
 }, 30000);
+
+/* ---- firmware bundle preflight: read update.json out of a .tgz in the browser
+   and sanity-check it against THIS device before uploading anything ---- */
+async function fwReadManifest(file){
+  let buf = await file.arrayBuffer();
+  const head = new Uint8Array(buf, 0, 2);
+  if (head[0] === 0x1f && head[1] === 0x8b){ /* gzip -> inflate */
+    if (!('DecompressionStream' in window)) throw new Error('this browser cannot read .tgz — use Chrome/Edge');
+    const ds = new DecompressionStream('gzip');
+    buf = await new Response(new Blob([buf]).stream().pipeThrough(ds)).arrayBuffer();
+  }
+  const b = new Uint8Array(buf), dec = new TextDecoder();
+  for (let off = 0; off + 512 <= b.length; ){
+    const name = dec.decode(b.subarray(off, off + 100)).replace(/\0.*$/, '');
+    const sizeStr = dec.decode(b.subarray(off + 124, off + 136)).replace(/\0.*$/, '').trim();
+    const size = parseInt(sizeStr, 8) || 0;
+    if (!name) break;
+    const body = off + 512;
+    if (name.replace(/^\.\//, '') === 'update.json')
+      return JSON.parse(dec.decode(b.subarray(body, body + size)));
+    off = body + Math.ceil(size / 512) * 512;
+  }
+  throw new Error('no update.json inside — is this a BUSY Bar update bundle?');
+}
+let fwPreflightOk = null;
+async function fwPreflight(file){
+  const el = $('#fwPreflight');
+  el.innerHTML = 'reading bundle…';
+  fwPreflightOk = null;
+  let m;
+  try { m = await fwReadManifest(file); }
+  catch(e){ el.innerHTML = '<span style="color:var(--red)">✗ ' + (e.message || e) + '</span>'; fwPreflightOk = false; return; }
+  const st = await api('GET', '/api/status', { probe: true });
+  const dev = st.ok ? st.data : null;
+  const devTarget = dev && dev.firmware && dev.firmware.target;
+  const devSecure = dev && dev.device && dev.device.firmware_security === 'secure';
+  const flags = Number(m.security_flags || 0);
+  const hasSil = !!(m.updater_sil_fw || m.updater_sil_radio_fw);
+  const rows = [], bad = [];
+  const ok = t => '<span style="color:var(--green)">✓</span> ' + t;
+  const no = t => { bad.push(t); return '<span style="color:var(--red)">✗</span> ' + t; };
+  rows.push('bundle target <b>' + m.target + '</b>' + (devTarget != null
+    ? (Number(m.target) === Number(devTarget) ? ' — ' + ok('matches this device (' + devTarget + ')')
+                                              : ' — ' + no('THIS DEVICE IS TARGET ' + devTarget + ' — do not flash'))
+    : ''));
+  if (dev) rows.push(devSecure
+    ? (flags ? ok('device is <b>secure</b> and the bundle declares security flags (' + flags + ')')
+             : no('device is <b>secure</b> but this bundle declares no security flags — it will be rejected with “Bundle security mismatch”'))
+    : ok('device is not in secure mode'));
+  if (hasSil) rows.push(devSecure
+    ? no('bundle replaces the Wi-Fi co-processor firmware, which a secure device only accepts if signed by the vendor')
+    : '⚠ bundle also replaces the Wi-Fi co-processor firmware');
+  else rows.push(ok('host-only bundle — the Wi-Fi co-processor firmware is left alone'));
+  if (m.firmware_info && m.firmware_info.firmware_commit)
+    rows.push('bundle commit <span class="mono">' + m.firmware_info.firmware_commit + '</span>' +
+      (dev && dev.firmware ? ' · device now on <span class="mono">' + dev.firmware.commit_hash + '</span>' : ''));
+  if (dev && dev.firmware && dev.firmware.intercom_version)
+    rows.push('device inter-chip handshake <span class="mono">' + dev.firmware.intercom_version + '</span> — a host-only bundle must be built against this exact version');
+  fwPreflightOk = bad.length === 0;
+  el.innerHTML = rows.join('<br>') + (bad.length
+    ? '<br><b style="color:var(--red)">Upload blocked — fix the above first.</b>'
+    : '<br><b style="color:var(--green)">Looks compatible with this device.</b>');
+}
+$('#fwFile').onchange = () => { const f = $('#fwFile').files[0]; if (f) fwPreflight(f); };
+
+/* ================= BARMETAL FIRMWARE DETECTION =================
+   BarMetal (github.com/nastea1/barmetal) is the community firmware that fixes the
+   Wi-Fi wedge, makes brightness 0 actually turn the display off, and adds a reboot
+   API. Detection is non-destructive: GET /api/system/reboot answers 405 (method not
+   allowed) on BarMetal and 404 on stock firmware — nothing reboots. */
+let bmIs = false, bmChecked = false;
+async function bmDetect(force){
+  if (bmChecked && !force) return bmIs;
+  const r = await api('GET', '/api/system/reboot', { probe: true, timeout: 6000 });
+  if (r.status === 0) return bmIs; /* unreachable — keep the last known answer */
+  bmChecked = true;
+  const was = bmIs;
+  bmIs = r.status === 405;
+  $('#bmChip').style.display = bmIs ? '' : 'none';
+  if (bmIs !== was) bmApply();
+  return bmIs;
+}
+/* show/hide everything that only works on BarMetal */
+function bmApply(){
+  $$('.bmOnly').forEach(el => el.style.display = bmIs ? '' : 'none');
+  $$('.bmStockOnly').forEach(el => el.style.display = bmIs ? 'none' : '');
+}
+async function bmReboot(target, label){
+  if (!(await confirmAction('Reboot: ' + label, target === 'wifi'
+    ? 'Restart the bar\'s Wi-Fi radio? The main display and everything running on it keep going.'
+    : 'Reboot the bar (' + label + ')? It will be unreachable for a few seconds.'))) return;
+  const r = await api('POST', '/api/system/reboot', { query: { target } });
+  if (r.ok) toast(label + ' rebooting…', 'ok');
+  else toast(errText(r), 'err');
+}
 
 /* ================= UPDATE CHECK + SELF-UPDATE ================= */
 const APP_VERSION = '1.16';

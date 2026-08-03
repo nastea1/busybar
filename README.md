@@ -39,7 +39,7 @@ Settings live in your browser and survive updates.
 
 | Section | Covers |
 |---|---|
-| Quick Status | **ticker** (rotating message board + live crypto prices, per-message colors + stamps + animated stamps), **weekly busy schedule** (recurring auto-meeting blocks), **night mode** (dim / display-off / away-message on a timer or nightly schedule), one-click presets (ON AIR / FOCUS / DND / BACK AT…), scrolling messages, **meeting mode** (flashing red banner + live countdown + blinking LED, pickable banner text), END BUSY reset, desktop shortcut generator (`.cmd` / `.command`) |
+| Quick Status | **ticker** (rotating message board + live crypto prices, per-message colors + stamps + animated stamps), **weekly busy schedule** (recurring auto-meeting blocks), **night mode** (dim / display-off / away-message on a timer or nightly schedule), one-click presets (ON AIR / FOCUS / DND / AVAILABLE / COME IN / BACK AT…), scrolling messages, **meeting mode** (flashing red banner + live countdown + blinking LED, pickable banner text), END BUSY reset, desktop shortcut generator (`.cmd` / `.command`) |
 | Calendar | **ICS calendar feeds → automatic meeting mode**: Google, Outlook / Microsoft 365 (incl. **Teams** meetings), iCloud, Fastmail, Calendly, 8x8/Zoom-synced events — the bar goes BUSY when events start (configurable lead, event title as banner, duration cap; daily/weekly recurrence). **On-call hook**: auto-BUSY while you're actually in a call — Windows watches the OS mic/camera-in-use flags (any call app; implemented, not yet field-tested), macOS reads ControlCenter's sensor attributions (any app using mic/camera), and a local webhook (`curl 127.0.0.1:8765/hook?state=on`) wires up everything else (Stream Deck, Shortcuts, watchers). Banner text, display flash and LED blink are configurable. Feeds and call state go through the local helper — providers block direct browser fetches |
 | Dashboard | device / firmware / system / power status, log dump |
 | Timer | start/pause/resume/stop sessions (simple, infinite, interval), both timer profiles, raw snapshot JSON |
@@ -54,38 +54,41 @@ Settings live in your browser and survive updates.
 | Storage | browse `/ext`, upload/download/rename/delete, mkdir, usage |
 | Settings / Time / Wi-Fi / BLE | name, brightness, volume, API access mode, clock sync (**automatic on connect** — a drifted bar clock skews device-rendered countdowns), timezone picker, Wi-Fi scan/connect with radio-state guidance (**currently broken by a firmware Wi-Fi wedge — see Known issues**), BLE pairing |
 | Smart Home | Matter pairing with scannable QR (self-contained QR encoder) + manual code — auto-retries the Matter stack's 503 warm-up, shows live commissioning status, diagnoses Wi-Fi-related blocks; emulated switch (**pairing currently blocked by the firmware Wi-Fi wedge — see Known issues**) |
-| Account / Updater | cloud link with PIN, MQTT backend config, firmware check/install/upload with progress |
+| Account / Updater | cloud link with PIN, MQTT backend config, firmware check/install/upload with progress — **bundles are inspected before upload** (target, security flags, radio-firmware replacement) and refused if incompatible |
 | Console | raw request builder for every endpoint, request log, copy-as-curl |
 
 Destructive actions always ask for confirmation first.
 
-## Recent fixes (v1.16)
+## Recent fixes (v1.17)
 
-- **macOS any-app call detection**: the helper now reads ControlCenter's live sensor
-  attributions (the same registry that drives the orange mic dot) — the bar goes BUSY when
-  *any* app uses the microphone or camera (Teams, Zoom, 8x8, Meet, FaceTime, Voice Memos…),
-  and it even knows which app. Windows uses the OS mic/camera-in-use flags (implemented,
-  not yet field-tested — reports welcome).
-- **On-call behavior is configurable**: banner text (default ON A CALL), flash display
-  on/off, blink LED on/off — per-call settings independent from meeting mode's.
-- **Update notifications**: BarPilot checks GitHub for a newer release once a day and shows
-  a green ⬆ chip in the top bar (your usage never leaves the machine — it's one anonymous
-  API call).
-- **One-click self-update**: the chip downloads the new version straight from this repo —
-  on Chrome/Edge you can overwrite your existing barpilot.html in place; elsewhere it saves
-  a fresh copy. Settings live in the browser's storage and carry over automatically.
-- v1.15: the helper became discoverable (⬇ buttons in the Claude, Calendar and On-call
-  cards) and reviewable (published as `barpilot-usage-helper.py`); calendar feeds became
-  editable.
+- **BarMetal firmware support.** BarPilot detects [BarMetal](https://github.com/nastea1/barmetal)
+  — the community firmware that fixes the Wi-Fi wedge — with a harmless probe, shows a
+  **BARMETAL** badge, and unlocks what that firmware adds: **reboot controls** (whole device,
+  main MCU, or *just the Wi-Fi radio*, which clears a stuck radio in seconds while animations
+  and meetings keep running), a **Restart Wi-Fi radio** button in both the Wi-Fi and Smart Home
+  sections, and **real hardware dimming** in night mode — on BarMetal `0` truly switches the
+  panel off instead of BarPilot painting black pixels. On stock firmware everything behaves
+  exactly as before.
+- **Firmware bundle preflight.** Choosing a file in *Manual firmware upload* now inspects it in
+  the browser first — it unpacks the bundle's manifest and checks the hardware target, the
+  security flags (a *secure* device rejects bundles that don't declare them) and whether the
+  package would replace vendor-signed radio firmware. Incompatible bundles are **refused before
+  anything is uploaded**, with the reason spelled out.
+- **New status presets**: 🟢 AVAILABLE and 👋 COME IN, both with a green LED.
 
 Earlier releases: see the [release notes](https://github.com/nastea1/barpilot/releases).
 ## Known issues (pending)
 
-- **The bar's Wi-Fi stack can wedge** (observed on fw 1.1.1): stuck on "connecting" even from
-  a cold boot, `Command timed out` on scan/disconnect, and the Matter stack then answers 503
-  (it can't bind while the radio churns). One observed wedge survived forgetting the network
-  *and* multiple power cycles — investigation ongoing, upstream reports filed. There is no
-  reboot API, so recovery is physical.
+- **The bar's Wi-Fi stack can wedge** (stock fw 1.1.1): stuck on "connecting" even from a cold
+  boot, `Command timed out` on scan/disconnect, and the Matter stack then answers 503 (it can't
+  bind while the radio churns). One observed wedge survived forgetting the network, multiple
+  power cycles, a full Wi-Fi clear and a bootloader recovery. Root-caused to an unbounded wait
+  in the firmware's Wi-Fi service — **fixed in [BarMetal](https://github.com/nastea1/barmetal)**,
+  which also adds the software reboot the stock firmware lacks. On stock firmware there is no
+  reboot API, so recovery is physical (see the unbricking cheatsheet).
+- Even on BarMetal, a radio that has failed may still not scan: that fix lives in the Wi-Fi
+  co-processor firmware, which requires vendor signing. BarMetal keeps the device responsive
+  and self-healing rather than bricked.
 - Matter commissioning additionally requires the phone and the bar on the same network
   segment (mDNS discovery — VLANs block it without a reflector).
 - The scroll wheel and up/down keys emit nothing observable to clients — only the mode
