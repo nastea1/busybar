@@ -36,6 +36,7 @@ If your browser is picky about `file://` pages, serve the folder instead:
 | Section | Covers |
 |---|---|
 | Quick Status | **ticker** (rotating message board + live crypto prices, per-message colors + stamps + animated stamps), **weekly busy schedule** (recurring auto-meeting blocks), **night mode** (dim / display-off / away-message on a timer or nightly schedule), one-click presets (ON AIR / FOCUS / DND / BACK AT…), scrolling messages, **meeting mode** (flashing red banner + live countdown + blinking LED, pickable banner text), END BUSY reset, desktop shortcut generator (`.cmd` / `.command`) |
+| Calendar | **ICS calendar feeds → automatic meeting mode**: Google, Outlook / Microsoft 365 (incl. **Teams** meetings), iCloud, Fastmail, Calendly, 8x8/Zoom-synced events — the bar goes BUSY when events start (configurable lead, event title as banner, duration cap; daily/weekly recurrence). **On-call hook**: auto-BUSY while you're actually in a call — Windows watches the OS mic/camera-in-use flags (any call app), macOS detects Zoom, and a local webhook (`curl 127.0.0.1:8765/hook?state=on`) wires up everything else (Stream Deck, Shortcuts, watchers). Feeds and call state go through the local helper — providers block direct browser fetches |
 | Dashboard | device / firmware / system / power status, log dump |
 | Timer | start/pause/resume/stop sessions (simple, infinite, interval), both timer profiles, raw snapshot JSON |
 | Draw | full canvas composer: text, rectangles, images, animations, countdowns; priority, LED blink, JSON mode; audio; asset upload |
@@ -47,36 +48,36 @@ If your browser is picky about `file://` pages, serve the folder instead:
 | Screen | live view of both displays, PNG snapshots, big-screen LED mirror, raw status WebSocket monitor |
 | Input | virtual remote (all 10 keys) + keyboard control — entering the section auto-pauses overlays so the bar's own menus are visible |
 | Storage | browse `/ext`, upload/download/rename/delete, mkdir, usage |
-| Settings / Time / Wi-Fi / BLE | name, brightness, volume, API access mode, clock sync (**automatic on connect** — a drifted bar clock skews device-rendered countdowns), timezone picker, Wi-Fi scan/connect with radio-state guidance, BLE pairing |
-| Smart Home | Matter pairing with scannable QR (self-contained QR encoder) + manual code — auto-retries the Matter stack's 503 warm-up, shows live commissioning status, diagnoses Wi-Fi-related blocks; emulated switch |
+| Settings / Time / Wi-Fi / BLE | name, brightness, volume, API access mode, clock sync (**automatic on connect** — a drifted bar clock skews device-rendered countdowns), timezone picker, Wi-Fi scan/connect with radio-state guidance (**currently broken by a firmware Wi-Fi wedge — see Known issues**), BLE pairing |
+| Smart Home | Matter pairing with scannable QR (self-contained QR encoder) + manual code — auto-retries the Matter stack's 503 warm-up, shows live commissioning status, diagnoses Wi-Fi-related blocks; emulated switch (**pairing currently blocked by the firmware Wi-Fi wedge — see Known issues**) |
 | Account / Updater | cloud link with PIN, MQTT backend config, firmware check/install/upload with progress |
 | Console | raw request builder for every endpoint, request log, copy-as-curl |
 
 Destructive actions always ask for confirmation first.
 
-## Recent fixes (v1.13)
+## Recent fixes (v1.14)
 
-- **The bar's physical mode switch now controls BarPilot.** Flip it anywhere off OFF and
-  overlays (animation, ticker, meeting banner) yield instantly so the bar's own cards and
-  menus are actually visible; flip back to OFF and everything resumes where it was. The
-  status WebSocket streams slider positions (enum confirmed against the official busy-lib
-  schema) — BarPilot listens while it has something on screen.
-- **🖐 manual hold** on the now-playing chip: one tap hands you the bar (menus and buttons
-  work), a second tap — or 5 minutes — resumes. It holds every open tab at once, and a
-  second BarPilot tab now warns you that two pages fight over one bar.
-- **Auto-yield watchdog**: when the bar's own UI takes the screen (menus, sessions, cards),
-  the firmware rejects draws — BarPilot notices the rejection storm, backs off, and quietly
-  probes until the screen frees up, then restores everything (including a full meeting redraw).
-- **Meeting countdowns read exactly right.** The bar renders countdowns against its own
-  clock, which drifts (8 s behind when discovered — "15 min" showed 15:00:05+). BarPilot now
-  measures the skew per meeting and auto-syncs the bar's clock once per page load.
-- **Matter pairing** auto-retries the stack's 503 warm-up, polls live commissioning status,
-  and says plainly when pairing is blocked by the bar's Wi-Fi state.
-- **Wi-Fi scanning** now explains itself: the radio can only scan while cleanly
-  disconnected — the button checks the radio state and guides instead of failing cryptically.
-- The usage helper now fetches **official Claude plan percentages** automatically from your
-  existing Claude Code sign-in (no key pasting); a **mini remote** page (big touch buttons,
-  phone-friendly) can be generated from Desktop shortcuts.
+- **Calendar integration**: add your calendars' secret ICS addresses (Google; Outlook /
+  Microsoft 365 — which is where **Teams meetings** live; iCloud; Fastmail; Calendly;
+  8x8/Zoom events synced into any of them) and the bar goes BUSY automatically when events
+  start — configurable lead time, event title as the banner, duration cap, daily/weekly
+  recurrence. One-click `.ics` file import works with no helper at all.
+- **On-call hooks**: auto-BUSY while you're actually in a call. Windows watches the OS
+  microphone/camera-in-use flags (catches any call app — Teams, Zoom, 8x8, Meet…), macOS
+  detects Zoom's in-meeting process, and a local webhook
+  (`curl "http://127.0.0.1:8765/hook?state=on&label=ON%20AIR"`) wires up everything else —
+  Stream Deck, Apple Shortcuts, PowerShell/AutoHotkey watchers. The bar releases when the
+  call ends.
+- **One helper, four jobs**: the single stdlib-only Python helper now serves Claude usage,
+  calendar feeds (providers send no CORS — a browser page can't fetch them directly), the
+  on-call webhook, and in-call detection. Same file on Windows (`py`) and macOS (`python3`).
+- **Matter pairing feedback**: instant warning when the bar's Wi-Fi can't support pairing,
+  visible attempt counter instead of a silent wait.
+- **Broken-feature honesty**: Wi-Fi and Smart Home sections now open with a clear warning
+  banner while the firmware Wi-Fi wedge (below) is unfixed — the controls stay for when a
+  firmware fix lands.
+
+Earlier releases: see the [release notes](https://github.com/nastea1/barpilot/releases).
 
 ## Known issues (pending)
 
@@ -90,6 +91,21 @@ Destructive actions always ask for confirmation first.
 - The scroll wheel and up/down keys emit nothing observable to clients — only the mode
   switch and OK/BACK/START buttons are streamed. BarPilot offers on-page skip controls
   instead; a firmware feature request is filed.
+
+## Unbricking cheatsheet (undocumented, discovered the hard way)
+
+The bar is battery-backed, so **unplugging it never resets it** — a crashed or
+bootloader-stuck bar just sits there. The physical controls that actually matter:
+
+| Action | How |
+|---|---|
+| Power **off** | hold the OK / spin-dial button ~15 s |
+| Power **on** | hold BACK ~5 s |
+| Enter the bootloader (STM32 DFU) | hold OK + BACK together |
+| **Exit** the bootloader without flashing | plug into a computer, then `dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave` (it may print a `get_status` error — the bar still boots seconds later) |
+
+If the screen says "System error — restart device": power off (OK 15 s), then power
+on (BACK 5 s). There is no reboot API.
 
 ## Straight off the bar
 
