@@ -4,7 +4,7 @@ An **unofficial, single-file web app** for controlling a BUSY Bar® over its loc
 Everything lives in one `barpilot.html` - no install, no server, no build step, no dependencies.
 Double-click it on Windows or macOS and it talks straight to your bar.
 
-![Version](https://img.shields.io/badge/version-1.25-blue) [![Release](https://img.shields.io/github/v/release/nastea1/barpilot)](https://github.com/nastea1/barpilot/releases/latest) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+![Version](https://img.shields.io/badge/version-1.25-blue) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 ![Animations gallery](docs/animations.png)
 
