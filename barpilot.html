@@ -246,7 +246,7 @@ canvas.screen{image-rendering:pixelated;display:block;background:#000}
 <body>
 
 <div id="topbar">
-  <div id="logo"><div class="led"></div><span><b>Bar</b>Pilot</span><span class="ver">v1.25</span><span id="bmChip" style="display:none;margin-left:6px;padding:1px 6px;border-radius:10px;background:#1d3a2a;color:#5fdc9a;font-size:10px;font-weight:800;letter-spacing:.5px" title="BarMetal firmware detected - Wi-Fi wedge fixes, real dimming and the reboot API are available">BARMETAL</span><span id="updChip" style="display:none;cursor:pointer;color:var(--green);font-weight:800;margin-left:6px"></span></div>
+  <div id="logo"><div class="led"></div><span><b>Bar</b>Pilot</span><span class="ver">v1.26</span><span id="bmChip" style="display:none;margin-left:6px;padding:1px 6px;border-radius:10px;background:#1d3a2a;color:#5fdc9a;font-size:10px;font-weight:800;letter-spacing:.5px" title="BarMetal firmware detected - Wi-Fi wedge fixes, real dimming and the reboot API are available">BARMETAL</span><span id="updChip" style="display:none;cursor:pointer;color:var(--green);font-weight:800;margin-left:6px"></span></div>
   <div class="tb-field">Device <input id="hostInput" placeholder="10.0.4.20" spellcheck="false"></div>
   <div class="tb-field">API key <input id="tokenInput" type="password" placeholder="(none)" style="width:100px" autocomplete="off"></div>
   <div class="tb-field">link
@@ -10181,10 +10181,10 @@ async function bmReboot(target, label){
 }
 
 /* ================= UPDATE CHECK + SELF-UPDATE ================= */
-const APP_VERSION = '1.25';
+const APP_VERSION = '1.26';
 /* bumped on every dev push - shown in diagnostics so "which build am I actually
    running" is never a guess again (the version alone stays 1.25 across dev builds) */
-const BUILD_TAG = '1.25'; /* keep in step with the .ver badge in the top bar */
+const BUILD_TAG = '1.26'; /* keep in step with the .ver badge in the top bar */
 function cmpVer(a, b){
   const pa = String(a).split('.'), pb = String(b).split('.');
   for (let i = 0; i < 3; i++){ const d = (Number(pa[i]) || 0) - (Number(pb[i]) || 0); if (d) return d; }
@@ -11675,7 +11675,7 @@ from http.server import HTTPServer, ThreadingHTTPServer, BaseHTTPRequestHandler
 
 # Bumped whenever a route is added. BarPilot compares this against the version it
 # needs and tells you to re-download the helper instead of failing silently.
-HELPER_VERSION = 28
+HELPER_VERSION = 29
 
 # Where a downloaded barpilot.html might be sitting. The newest one wins, so grabbing
 # an update into Downloads is enough - no need to overwrite the copy by the helper.
@@ -11768,11 +11768,16 @@ def compute():
 _macmic = {'t': 0.0, 'active': False, 'srcs': [], 'seeded': False}
 def mac_mic_detect():
     now = time.time()
-    if now - _macmic['t'] < 1.5:
+    if now - _macmic['t'] < 4:
         return list(_macmic['srcs']) if _macmic['active'] else []
     _macmic['t'] = now
-    # a wider window than the poll interval, so a quiet period cannot hide the last change
-    look = '3m' if _macmic['seeded'] else '10m'
+    # ControlCenter logs "Sorted active attributions" ONLY when the set of apps using
+    # the microphone CHANGES - it is an edge-triggered event, not a heartbeat. So the
+    # right model is: a short window to catch new events, and STICKY state in between.
+    # A quiet window means "nothing changed", never "nothing is recording" - treating
+    # quiet as idle cleared the banner minutes into every long call, which is the bug
+    # that broke Zoom and Teams detection on the Mac in 1.25.
+    look = '25s' if _macmic['seeded'] else '10m'
     try:
         out = subprocess.run(['log', 'show', '--last', look, '--style', 'compact', '--predicate',
             'subsystem == "com.apple.controlcenter" AND eventMessage CONTAINS "Sorted active attributions"'],
@@ -11791,12 +11796,9 @@ def mac_mic_detect():
                     idx = k + len(tag)
             _macmic['active'] = bool(mics)
             _macmic['srcs'] = sorted(set(mics))
-        elif _macmic['seeded']:
-            # No attribution line in the whole window means nothing has been using the
-            # microphone for that long. Keeping the previous answer here is what made a
-            # call appear to run forever after it ended.
-            _macmic['active'] = False
-            _macmic['srcs'] = []
+        # no lines = no CHANGE in the window; the previous state stands. The end of a
+        # call always logs its own attribution line (with the app gone), and the
+        # if-branch above clears from that.
         _macmic['seeded'] = True
     except Exception: pass
     return list(_macmic['srcs']) if _macmic['active'] else []

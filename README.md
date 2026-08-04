@@ -4,7 +4,7 @@ An **unofficial, single-file web app** for controlling a BUSY Bar® over its loc
 Everything lives in one `barpilot.html` - no install, no server, no build step, no dependencies.
 Double-click it on Windows or macOS and it talks straight to your bar.
 
-![Version](https://img.shields.io/badge/version-1.25-blue) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+![Version](https://img.shields.io/badge/version-1.26-blue) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 ![Animations gallery](docs/animations.png)
 
@@ -60,6 +60,16 @@ Settings live in your browser and survive updates.
 | Troubleshooter | guided checks - connection, API access, power, firmware, display control, Wi-Fi, local helper - with the fix for each and buttons that apply it |
 
 Destructive actions always ask for confirmation first.
+
+## What's new in 1.26
+
+One fix, worth its own release: **on-call detection on macOS works again.** The
+1.25 rewrite misread how macOS reports microphone use - the system logs a line
+only when the set of apps using the mic *changes*, not continuously - so long
+Zoom and Teams calls were cleared minutes in, or never detected at all. The
+proven event-driven behaviour is restored: detect on the start event, hold
+through quiet, clear on the end event. If you use the on-call hook on a Mac,
+update the helper (`barpilot-usage-helper.py`) - that is where the fix lives.
 
 ## What's new in 1.25
 

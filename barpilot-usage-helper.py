@@ -20,7 +20,7 @@ from http.server import HTTPServer, ThreadingHTTPServer, BaseHTTPRequestHandler
 
 # Bumped whenever a route is added. BarPilot compares this against the version it
 # needs and tells you to re-download the helper instead of failing silently.
-HELPER_VERSION = 28
+HELPER_VERSION = 29
 
 # Where a downloaded barpilot.html might be sitting. The newest one wins, so grabbing
 # an update into Downloads is enough - no need to overwrite the copy by the helper.
@@ -113,11 +113,16 @@ def compute():
 _macmic = {'t': 0.0, 'active': False, 'srcs': [], 'seeded': False}
 def mac_mic_detect():
     now = time.time()
-    if now - _macmic['t'] < 1.5:
+    if now - _macmic['t'] < 4:
         return list(_macmic['srcs']) if _macmic['active'] else []
     _macmic['t'] = now
-    # a wider window than the poll interval, so a quiet period cannot hide the last change
-    look = '3m' if _macmic['seeded'] else '10m'
+    # ControlCenter logs "Sorted active attributions" ONLY when the set of apps using
+    # the microphone CHANGES - it is an edge-triggered event, not a heartbeat. So the
+    # right model is: a short window to catch new events, and STICKY state in between.
+    # A quiet window means "nothing changed", never "nothing is recording" - treating
+    # quiet as idle cleared the banner minutes into every long call, which is the bug
+    # that broke Zoom and Teams detection on the Mac in 1.25.
+    look = '25s' if _macmic['seeded'] else '10m'
     try:
         out = subprocess.run(['log', 'show', '--last', look, '--style', 'compact', '--predicate',
             'subsystem == "com.apple.controlcenter" AND eventMessage CONTAINS "Sorted active attributions"'],
@@ -136,12 +141,9 @@ def mac_mic_detect():
                     idx = k + len(tag)
             _macmic['active'] = bool(mics)
             _macmic['srcs'] = sorted(set(mics))
-        elif _macmic['seeded']:
-            # No attribution line in the whole window means nothing has been using the
-            # microphone for that long. Keeping the previous answer here is what made a
-            # call appear to run forever after it ended.
-            _macmic['active'] = False
-            _macmic['srcs'] = []
+        # no lines = no CHANGE in the window; the previous state stands. The end of a
+        # call always logs its own attribution line (with the app gone), and the
+        # if-branch above clears from that.
         _macmic['seeded'] = True
     except Exception: pass
     return list(_macmic['srcs']) if _macmic['active'] else []
