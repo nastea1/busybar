@@ -9,9 +9,42 @@
   --bg:#0b0c0e; --bg2:#121316; --bg3:#1a1c20; --card:#141519; --line:#26282e;
   --fg:#e8e9ec; --fg2:#9a9da6; --fg3:#63666f;
   --red:#ff3b30; --amber:#ffb340; --green:#34c759; --blue:#4da3ff; --purple:#bf7af0;
+  --shadow:rgba(0,0,0,.45);
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
   --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
 }
+/* ---- light theme ---- */
+html[data-theme="light"]{
+  --bg:#f5f6f8; --bg2:#ffffff; --bg3:#eceef2; --card:#ffffff; --line:#d3d7de;
+  --fg:#14161a; --fg2:#5b6070; --fg3:#8a90a0;
+  --red:#c62b21; --amber:#a86a00; --green:#1a7f37; --blue:#0b5fd0; --purple:#7431c0;
+  --shadow:rgba(15,20,35,.10);
+}
+/* ---- colour-blind safe palettes ----
+   Both drop red/green as the ONLY signal: status colours become blue/orange
+   (deuteranopia + protanopia safe) or blue/red (tritanopia safe), and every
+   status chip additionally carries a text label, so colour is never load-bearing. */
+html[data-cb="deutan"]{
+  --red:#d55e00; --amber:#e69f00; --green:#0072b2; --blue:#56b4e9; --purple:#cc79a7;
+}
+html[data-cb="tritan"]{
+  --red:#d81b60; --amber:#e07b00; --green:#1e88e5; --blue:#00acc1; --purple:#8e24aa;
+}
+html[data-theme="light"] ::-webkit-scrollbar-thumb{background:#c2c7d0}
+/* preset chips carry hardcoded dark tints — restate them for the light theme so the
+   text stays readable and the colour still reads as the same status */
+html[data-theme="light"] .chip{background:#fff;color:var(--fg)}
+html[data-theme="light"] .chip.on-air{background:#ffe9e6;border-color:var(--red);color:#a3231a}
+html[data-theme="light"] .chip.focus{background:#fff2d9;border-color:var(--amber);color:#7a4d00}
+html[data-theme="light"] .chip.dnd{background:#ffe4f4;border-color:var(--purple);color:#8c1d63}
+html[data-theme="light"] .chip.free{background:#e4f7ea;border-color:var(--green);color:#14622c}
+html[data-theme="light"] .fixRow{background:#fff}
+html[data-theme="light"] .bmNote{background:#f0f2f6}
+html[data-theme="light"] #npChip{background:var(--bg3)}
+html[data-theme="light"] .warn{background:#fff4e5;border-color:#e0a860;color:#7a4b00}
+html[data-theme="light"] .card{box-shadow:0 1px 2px var(--shadow)}
+html[data-theme="light"] input,html[data-theme="light"] select,html[data-theme="light"] textarea{background:#fff;color:var(--fg)}
+html[data-theme="light"] button{background:var(--bg3);color:var(--fg)}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{background:var(--bg);color:var(--fg);font:14px/1.45 var(--sans);display:flex;flex-direction:column}
@@ -162,6 +195,26 @@ canvas.screen{image-rendering:pixelated;display:block;background:#000}
 #npChip{display:none;align-items:center;gap:8px;background:#2a0f0c;border:1px solid #7a2620;border-radius:20px;padding:3px 6px 3px 12px;font-size:12px;color:#ffb3ad;cursor:pointer;max-width:230px;white-space:nowrap;overflow:hidden}
 #npChip .npdot{width:7px;height:7px;border-radius:50%;background:var(--red);animation:pulse 1.4s infinite;flex:none}
 #npChip button{padding:1px 7px;font-size:11px;border-radius:12px}
+/* ---------- BarMetal-locked blocks ---------- */
+.bmLocked{position:relative;opacity:.62;border-color:var(--line) !important}
+.bmLocked .hint{color:var(--fg3)}
+.bmLocked button,.bmLocked input,.bmLocked select{cursor:not-allowed}
+.bmNote{margin-top:8px;padding:8px 10px;border:1px dashed var(--line);border-radius:8px;background:var(--bg2)}
+.bmNote a{color:var(--blue)}
+
+/* ---------- troubleshooter ---------- */
+.fixRow{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin:6px 0;background:var(--bg3)}
+.fixRow .ic{font-size:17px;line-height:1.2;width:22px;text-align:center;flex:0 0 22px}
+.fixRow .bd{flex:1;min-width:0}
+.fixRow .ttl{font-weight:700}
+.fixRow .ds{color:var(--fg2);font-size:12.5px;margin-top:2px}
+.fixRow .fixBtn{margin-top:6px}
+.fixRow.pass{border-color:#2b6b45}
+.fixRow.warn2{border-color:#7a5a1a}
+.fixRow.fail{border-color:#7a2a1a}
+.fixRow.run{border-color:var(--blue);opacity:.85}
+.fixRow.skip{opacity:.55}
+
 /* ---------- animation gallery ---------- */
 #animGallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px;max-height:340px;overflow-y:auto;padding:2px}
 .animCard{background:var(--bg3);border:1px solid var(--line);border-radius:9px;padding:8px;cursor:pointer;transition:border-color .12s}
@@ -193,9 +246,21 @@ canvas.screen{image-rendering:pixelated;display:block;background:#000}
 <body>
 
 <div id="topbar">
-  <div id="logo"><div class="led"></div><span><b>Bar</b>Pilot</span><span class="ver">v1.17</span><span id="bmChip" style="display:none;margin-left:6px;padding:1px 6px;border-radius:10px;background:#1d3a2a;color:#5fdc9a;font-size:10px;font-weight:800;letter-spacing:.5px" title="BarMetal firmware detected — Wi-Fi wedge fixes, real dimming and the reboot API are available">BARMETAL</span><span id="updChip" style="display:none;cursor:pointer;color:var(--green);font-weight:800;margin-left:6px"></span></div>
+  <div id="logo"><div class="led"></div><span><b>Bar</b>Pilot</span><span class="ver">v1.18</span><span id="bmChip" style="display:none;margin-left:6px;padding:1px 6px;border-radius:10px;background:#1d3a2a;color:#5fdc9a;font-size:10px;font-weight:800;letter-spacing:.5px" title="BarMetal firmware detected — Wi-Fi wedge fixes, real dimming and the reboot API are available">BARMETAL</span><span id="updChip" style="display:none;cursor:pointer;color:var(--green);font-weight:800;margin-left:6px"></span></div>
   <div class="tb-field">Device <input id="hostInput" placeholder="10.0.4.20" spellcheck="false"></div>
   <div class="tb-field">API key <input id="tokenInput" type="password" placeholder="(none)" style="width:100px" autocomplete="off"></div>
+  <div class="tb-field">theme
+    <select id="thTheme" style="width:78px" title="light or dark appearance">
+      <option value="dark">dark</option><option value="light">light</option>
+    </select>
+  </div>
+  <div class="tb-field">vision
+    <select id="thCb" style="width:118px" title="colour-blind friendly palettes — status colours stop relying on red vs green">
+      <option value="">standard</option>
+      <option value="deutan">deuteran / protan</option>
+      <option value="tritan">tritan</option>
+    </select>
+  </div>
   <div id="connDot" title="connection"></div>
   <div id="npChip"><span class="npdot"></span><span id="npText"></span><button id="npNext" title="next in rotation" style="display:none">⏭</button><button id="npHold" title="hold overlays — use the bar's own buttons/menus; tap again to resume">🖐</button><button id="npStop">■</button></div>
   <div id="devSummary">
@@ -252,16 +317,9 @@ canvas.screen{image-rendering:pixelated;display:block;background:#000}
       </div>
     </div>
     <div class="card">
-      <h3>🏷 Status presets</h3>
-      <div class="chipRow">
-        <div class="chip on-air" data-preset="ON AIR">🔴 ON AIR</div>
-        <div class="chip focus" data-preset="FOCUS">🎧 FOCUS</div>
-        <div class="chip dnd" data-preset="DO NOT DISTURB">⛔ DO NOT DISTURB</div>
-        <div class="chip" data-preset="__backat">🕐 BACK AT…</div>
-        <div class="chip free" data-preset="AVAILABLE">🟢 AVAILABLE</div>
-        <div class="chip free" data-preset="COME IN">👋 COME IN</div>
-        <div class="chip free" data-preset="__clear">✅ CLEAR</div>
-      </div>
+      <h3>🏷 Status presets <button id="btnPsEdit" class="small" style="float:right">⚙ customise</button></h3>
+      <div class="chipRow" id="psRow"></div>
+      <div id="psEditor" style="display:none;margin-top:12px"></div>
     </div>
     <div class="card">
       <h3>✍ Custom message</h3>
@@ -329,7 +387,7 @@ canvas.screen{image-rendering:pixelated;display:block;background:#000}
         <label class="f">from<input id="nnFrom" type="time" value="22:00"></label>
         <label class="f">to<input id="nnTo" type="time" value="07:00"></label>
       </div>
-      <div class="hint bmOnly" style="color:#5fdc9a;display:none"><b>✓ BarMetal firmware:</b> dimming uses the panel's real brightness (stock firmware's curve bottoms out at 25 %), so "display off" is a true hardware off and "dim" is a genuinely dim panel instead of dark-painted pixels.</div>
+      <div class="hint bmOnly" style="color:#5fdc9a"><b>✓ BarMetal firmware:</b> the low end of the brightness curve actually works — stock firmware renders everything below ~15 % identically, so "dim" is a genuinely dim panel here rather than dark-painted pixels. Brightness never blanks the screen on either firmware; "display off" always draws black, so it ends when night mode does.</div>
       <div class="hint">Night mode owns both displays while active: <b>display off</b> = black screens (LEDs off), <b>dim</b> = a faint clock at your glow level, <b>dim + away message</b> = a faint scrolling message. The big back screen keeps the device's own already-dim clock — the firmware draws it above canvas apps. (The brightness setting is accepted but visibly inert on fw 1.1.1, so BarPilot dims by owning the pixels instead.) The schedule and timed restore need this page open; everything expires on its own either way.</div>
     </div>
     <div class="card">
@@ -347,6 +405,20 @@ canvas.screen{image-rendering:pixelated;display:block;background:#000}
       </div>
       <div class="hint">Generated for the current device address + API key. Windows: double-click the .cmd. Mac: run once in Terminal: <span class="mono">chmod +x ~/Downloads/busy-*.command</span> — then double-click works.
       <br><b>Mini remote:</b> a tiny standalone page with big touch buttons (statuses, END BUSY, meeting, night mode) — open it on any device on your network, add it to a phone home screen, or keep it in a small always-on-top window. For true OS widgets, the iOS/macOS Shortcuts app can call the same API directly (action “Get contents of URL”) — e.g. DELETE <span class="mono">/api/display/draw</span> as an END BUSY home-screen button.</div>
+    </div>
+  </div>
+
+  <!-- ================= TROUBLESHOOTER ================= -->
+  <div class="section" id="sec-fixit">
+    <h2>Troubleshooter</h2>
+    <p class="sub">Runs through everything, in order, and tells you exactly what to do next</p>
+    <div class="card">
+      <div class="row">
+        <button id="btnFixRun" class="primary" style="height:44px;font-size:15px;font-weight:800;min-width:200px">🩺 Run all checks</button>
+        <button id="btnFixStop">■ Stop</button>
+        <span class="hint" id="fixSummary"></span>
+      </div>
+      <div id="fixList" style="margin-top:10px"></div>
     </div>
   </div>
 
@@ -772,14 +844,14 @@ canvas.screen{image-rendering:pixelated;display:block;background:#000}
   <div class="section" id="sec-settings">
     <h2>Settings</h2>
     <p class="sub">/api/name · /api/display/brightness · /api/audio/volume · /api/access</p>
-    <div class="card bmOnly" style="border-color:#1d5a3a;display:none">
+    <div class="card bmOnly" style="border-color:#1d5a3a">
       <h3>⟳ Reboot <span class="badge green">BarMetal</span></h3>
       <div class="row">
-        <button id="btnBmRebootWifi">Wi-Fi radio only</button>
+        <button id="btnBmRebootWifi">Restart Wi-Fi service</button>
         <button id="btnBmRebootMcu">Main MCU</button>
         <button id="btnBmRebootAll" class="danger">Whole device</button>
       </div>
-      <div class="hint">Stock firmware has no software reboot at all — a wedged device has to be recovered by hand. <b>Wi-Fi radio only</b> is the useful one: it clears a stuck radio in seconds while animations, meetings and the ticker keep running.</div>
+      <div class="hint">Stock firmware has no software reboot at all — a wedged device has to be recovered by hand. <b>Restart Wi-Fi service</b> is the useful one: it tears the Wi-Fi stack down and brings it back in a few seconds while animations, meetings and the ticker keep running. (It is a software restart, not a reset of the radio chip — resetting the chip underneath a running system faults the device.)</div>
     </div>
     <div class="card">
       <h3>Device name</h3>
@@ -851,7 +923,7 @@ canvas.screen{image-rendering:pixelated;display:block;background:#000}
         <div class="card bmStockOnly" style="border-color:#7a2a1a">
       <div class="hint" style="color:#ff8a70"><b>⚠ Known-broken on stock firmware 1.1.1:</b> the bar's Wi-Fi co-processor can wedge itself — stuck on "connecting" even after forgetting the network and cold-booting, with every radio command timing out. Nothing this page (or you) can configure fixes it. <b><a href="https://github.com/nastea1/barmetal" target="_blank" rel="noopener" style="color:#ff8a70">BarMetal firmware</a> fixes it</b> (request watchdog, forget-from-any-state, bounded rejoin) and adds a radio restart button here.</div>
     </div>
-    <div class="card bmOnly" style="border-color:#1d5a3a;display:none">
+    <div class="card bmOnly" style="border-color:#1d5a3a">
       <div class="row">
         <span class="hint" style="color:#5fdc9a;flex:1;min-width:240px"><b>✓ BarMetal firmware:</b> the Wi-Fi wedge fixes are active — requests are bounded by a watchdog, Forget works from any state, and the radio can be restarted on its own without touching the display.</span>
         <button id="btnBmWifiReboot">⟳ Restart Wi-Fi radio</button>
@@ -906,7 +978,7 @@ canvas.screen{image-rendering:pixelated;display:block;background:#000}
         <div class="card bmStockOnly" style="border-color:#7a2a1a">
       <div class="hint" style="color:#ff8a70"><b>⚠ Often blocked on stock firmware 1.1.1:</b> Matter pairing depends on the bar's Wi-Fi, and the Wi-Fi co-processor can wedge (see the Wi-Fi section) — the Matter stack then answers 503 indefinitely. <b><a href="https://github.com/nastea1/barmetal" target="_blank" rel="noopener" style="color:#ff8a70">BarMetal firmware</a></b> fixes the underlying Wi-Fi failure.</div>
     </div>
-    <div class="card bmOnly" style="border-color:#1d5a3a;display:none">
+    <div class="card bmOnly" style="border-color:#1d5a3a">
       <div class="row">
         <span class="hint" style="color:#5fdc9a;flex:1;min-width:240px"><b>✓ BarMetal firmware:</b> if pairing stalls, restart just the radio and try again — no full reboot needed.</span>
         <button id="btnBmShWifi">⟳ Restart Wi-Fi radio</button>
@@ -1024,8 +1096,13 @@ canvas.screen{image-rendering:pixelated;display:block;background:#000}
     <p class="sub">Played live on the bar with your keyboard — local preview below mirrors it</p>
     <div class="card">
       <div class="row">
-        <button id="btnGameSnake" class="primary">Snake</button>
-        <button id="btnGamePong" class="primary">Pong</button>
+        <button class="primary" data-game="snake">🐍 Snake</button>
+        <button class="primary" data-game="pong">🏓 Pong</button>
+        <button class="primary" data-game="tetris">🧱 Tetris</button>
+        <button class="primary" data-game="breakout">🧱 Breakout</button>
+        <button class="primary" data-game="invaders">👾 Invaders</button>
+        <button class="primary" data-game="frogger">🐸 Frogger</button>
+        <button class="primary" data-game="simon">🎵 Simon</button>
         <button id="btnGameStop" class="danger">■ Stop</button>
         <span id="gameScore" class="mono" style="font-size:22px;font-weight:800"></span>
       </div>
@@ -1659,7 +1736,7 @@ const NAV = [
   ['DEVICE', [['screen','▣','Screen'], ['input','🎛','Input'], ['storage','📁','Storage']]],
   ['SETUP', [['settings','⚙','Settings'], ['time','🕐','Time'], ['wifi','📶','Wi-Fi'], ['ble','🅑','Bluetooth'],
              ['smarthome','⌂','Smart Home'], ['account','☁','Account'], ['updater','⬆','Updater']]],
-  ['DEV', [['console','⌨','Console']]],
+  ['DEV', [['console','⌨','Console'], ['fixit','🩺','Troubleshooter']]],
 ];
 const sectionHooks = {}; // id -> {enter, leave}
 let currentSection = null;
@@ -3047,18 +3124,125 @@ async function quickMsg(text, colorHex8, durSec, led){
   if (r.ok) toast('On the bar: ' + text + (animPlayTimer ? ' — the animation resumes after it' : ''), 'ok');
   else toast(errText(r) + (r.status === 409 ? ' — the screen is held by a running session/card or an open menu on the bar. Press END BUSY, or end it on the device.' : ''), 'err');
 }
-$$('#sec-quick .chip').forEach(ch => ch.onclick = () => {
-  const p = ch.dataset.preset;
-  if (p === '__clear') return act(api('DELETE', '/api/display/draw', { query: { application_name: QUICK_APP } }), 'Cleared');
-  if (p === '__backat'){
+/* ---- status presets: each one is fully configurable (text, colour, icon,
+   flashing, LED, duration) and the set is stored in the browser ---- */
+const PS_DEFAULTS = [
+  { id: 'onair',  text: 'ON AIR',         emoji: '🔴', cls: 'on-air', color: '#ff3b30', led: true,  flash: true,  dur: 0, stamp: '' },
+  { id: 'focus',  text: 'FOCUS',          emoji: '🎧', cls: 'focus',  color: '#ffb340', led: true,  flash: false, dur: 0, stamp: '' },
+  { id: 'dnd',    text: 'DO NOT DISTURB', emoji: '⛔', cls: 'dnd',    color: '#ff3b30', led: true,  flash: true,  dur: 0, stamp: '' },
+  { id: 'backat', text: 'BACK AT…',       emoji: '🕐', cls: '',       color: '#ffb340', led: true,  flash: false, dur: 0, stamp: '', ask: true },
+  { id: 'avail',  text: 'AVAILABLE',      emoji: '🟢', cls: 'free',   color: '#34c759', led: true,  flash: false, dur: 0, stamp: '' },
+  { id: 'comein', text: 'COME IN',        emoji: '👋', cls: 'free',   color: '#34c759', led: true,  flash: false, dur: 0, stamp: 'hand-wave' },
+  { id: 'oncall', text: 'ON A CALL',      emoji: '🎧', cls: 'on-air', color: '#ff3b30', led: true,  flash: true,  dur: 0, stamp: 'obj-headset' },
+  { id: 'clear',  text: 'CLEAR',          emoji: '✅', cls: 'free',   color: '#34c759', led: false, flash: false, dur: 0, stamp: '', clear: true },
+];
+let psList = store.get('presets', null) || JSON.parse(JSON.stringify(PS_DEFAULTS));
+function psSave(){ store.set('presets', psList); psRender(); }
+let psFlashTimer = null;
+function psStopFlash(){ if (psFlashTimer) psFlashTimer.stop(); psFlashTimer = null; }
+
+async function psRun(p){
+  if (p.clear){ psStopFlash(); return act(api('DELETE', '/api/display/draw', { query: { application_name: QUICK_APP } }), 'Cleared'); }
+  let text = asciiOnly(p.text);
+  if (p.ask){
     const t = prompt('Back at (e.g. 15:00):');
-    if (t) quickMsg('BACK AT ' + t.toUpperCase(), '#FFB340FF', 0, true);
-    return;
+    if (!t) return;
+    text = asciiOnly(p.text.replace(/…|\.\.\./, '') + ' ' + t).toUpperCase();
   }
-  const colors = { 'ON AIR': '#FF3B30FF', 'FOCUS': '#FFB340FF', 'DO NOT DISTURB': '#FF3B30FF',
-                   'AVAILABLE': '#34C759FF', 'COME IN': '#34C759FF' };
-  quickMsg(p, colors[p] || '#FFFFFFFF', 0, true);
-});
+  if (meet) return toast('Meeting mode owns the display — end it first', 'err');
+  psStopFlash();
+  const col = (p.color + 'ff').toUpperCase().slice(0, 9).padEnd(9, 'F');
+  const dur = Number(p.dur) || 0;
+  /* an icon shifts the text right, otherwise the text is centred on the bar */
+  const grid = p.stamp ? (psAllStamps()[p.stamp] || null) : null;
+  const iconW = grid ? Math.max(...grid.map(r => r.length)) + 2 : 0;
+  const build = bright => {
+    const els = [];
+    if (grid) els.push({ id: 'ic', type: 'image', path: 'ps_' + tkSafe(p.stamp) + '.png',
+      x: 1, y: Math.max(0, Math.floor((16 - grid.length) / 2)), display: 'front', timeout: dur });
+    els.push({ id: 'msg', type: 'text', text, font: 'bold', color: bright ? col : '#101010FF',
+      x: Math.round(iconW + (72 - iconW) / 2), y: 8, align: 'center', display: 'front', timeout: dur,
+      width: 72 - iconW, scroll_rate: 1500, scroll_start_delay: 800, scroll_repeat_delay: 1500 });
+    return els;
+  };
+  if (grid) await tkUploadGrid(grid, 'ps_' + tkSafe(p.stamp) + '.png');
+  const send = bright => {
+    const payload = { application_name: QUICK_APP, priority: 60, elements: build(bright) };
+    if (p.led) payload.led_notification_color = col;
+    return api('POST', '/api/display/draw', { json: payload, probe: true });
+  };
+  const r = await send(true);
+  if (!r.ok) return toast(errText(r) + (r.status === 409 ? ' — the screen is held by a session or an open menu on the bar.' : ''), 'err');
+  toast('On the bar: ' + text, 'ok');
+  if (p.flash){
+    let on = true;
+    psFlashTimer = bgInterval(() => { on = !on; send(on); }, 900);
+  }
+}
+function psAllStamps(){ return Object.assign({}, ...Object.values(stampPacks())); }
+function psRender(){
+  const row = $('#psRow'); row.innerHTML = '';
+  psList.forEach(p => {
+    const c = document.createElement('div');
+    c.className = 'chip ' + (p.cls || '');
+    c.textContent = (p.emoji ? p.emoji + ' ' : '') + p.text;
+    if (p.color && !p.cls) c.style.borderColor = p.color;
+    c.title = [p.flash ? 'flashing' : 'steady', p.led ? 'LED on' : 'no LED',
+               p.dur ? 'for ' + p.dur + 's' : 'until cleared'].join(' · ');
+    c.onclick = () => psRun(p);
+    row.appendChild(c);
+  });
+}
+$('#btnPsEdit').onclick = () => {
+  const box = $('#psEditor');
+  if (box.style.display !== 'none'){ box.style.display = 'none'; return; }
+  box.style.display = '';
+  psBuildEditor();
+};
+function psBuildEditor(){
+  const box = $('#psEditor');
+  box.innerHTML = '';
+  const stamps = Object.keys(psAllStamps()).sort();
+  psList.forEach((p, idx) => {
+    const w = document.createElement('div');
+    w.className = 'card';
+    w.style.cssText = 'margin:6px 0;padding:10px;border-left:3px solid ' + (p.color || 'var(--line)');
+    w.innerHTML =
+      '<div class="row" style="margin:0 0 6px">' +
+        '<input class="psE" data-k="emoji" value="' + (p.emoji || '') + '" style="width:44px;text-align:center" title="menu icon">' +
+        '<input class="psE" data-k="text" value="' + String(p.text).replace(/"/g, '&quot;') + '" style="flex:1;min-width:120px" title="text shown on the bar">' +
+        '<label class="f">colour<input type="color" class="psE" data-k="color" value="' + (p.color || '#ffffff') + '"></label>' +
+      '</div>' +
+      '<div class="row" style="margin:0">' +
+        '<label class="chk"><input type="checkbox" class="psE" data-k="flash"' + (p.flash ? ' checked' : '') + '>flash display</label>' +
+        '<label class="chk"><input type="checkbox" class="psE" data-k="led"' + (p.led ? ' checked' : '') + '>blink LED</label>' +
+        '<label class="f">show for<select class="psE" data-k="dur">' +
+          [['0','until cleared'],['300','5 min'],['900','15 min'],['1800','30 min'],['3600','1 hour']]
+            .map(o => '<option value="' + o[0] + '"' + (String(p.dur) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') +
+        '</select></label>' +
+        '<label class="f">icon on bar<select class="psE" data-k="stamp"><option value="">none</option>' +
+          stamps.map(s => '<option value="' + s + '"' + (p.stamp === s ? ' selected' : '') + '>' + s + '</option>').join('') +
+        '</select></label>' +
+        '<button class="small psDel">remove</button>' +
+      '</div>';
+    w.querySelectorAll('.psE').forEach(el => el.onchange = () => {
+      const k = el.dataset.k;
+      psList[idx][k] = el.type === 'checkbox' ? el.checked : el.value;
+      if (k === 'color') psList[idx].cls = '';
+      psSave(); psBuildEditor();
+    });
+    w.querySelector('.psDel').onclick = () => { psList.splice(idx, 1); psSave(); psBuildEditor(); };
+    box.appendChild(w);
+  });
+  const bar = document.createElement('div');
+  bar.className = 'row';
+  bar.innerHTML = '<button id="psAdd">+ Add preset</button><button id="psReset" class="small">reset to defaults</button>' +
+    '<span class="hint">changes apply immediately · the icon appears to the left of the text on the bar</span>';
+  box.appendChild(bar);
+  $('#psAdd').onclick = () => { psList.push({ id: 'p' + Date.now(), text: 'NEW STATUS', emoji: '⭐', cls: '', color: '#4da3ff', led: true, flash: false, dur: 0, stamp: '' }); psSave(); psBuildEditor(); };
+  $('#psReset').onclick = () => { psList = JSON.parse(JSON.stringify(PS_DEFAULTS)); psSave(); psBuildEditor(); };
+}
+psRender();
 $('#btnQmSend').onclick = () => quickMsg($('#qmText').value, rgba8($('#qmColor')), Number($('#qmDur').value), $('#qmLed').checked);
 $('#btnQmClear').onclick = () => act(api('DELETE', '/api/display/draw', { query: { application_name: QUICK_APP } }), 'Cleared');
 $('#qmText').addEventListener('keydown', e => { if (e.key === 'Enter') $('#btnQmSend').click(); });
@@ -3565,7 +3749,7 @@ function bgInterval(fn, ms){
 let frames = [], frameSel = -1, animPrevTimer = null, animPlayTimer = null, animErrShown = false;
 let animName = '', animFrameNo = 0, animBreakUntil = 0, animLastBreak = 0, animSlot = 'b', animClockDrawn = 0, animWxIconOk = false;
 /* extra packs are spliced in at build time (authored + visually QA'd by sprite agents) */
-const STAMP_PACKS_EXTRA = /* 132 stamps in 6 packs — authored + visually QA’d by sprite agents */{"animals":{"cat":[".O..........O.",".OO........OO.",".OOO......OOO.","OOOOOOOOOOOOOO","OOOOOOOOOOOOOO","OOGGOOOOOOGGOO","OOGGOOOOOOGGOO","OOOOOOOOOOOOOO","OOOOOPPPPOOOOO","OOOOOOPPOOOOOO",".OOOOOOOOOOOO.","..OOOOOOOOOO.."],"dog":["..OOOOOOOOOO..",".OOOOOOOOOOOO.","KKOOOOOOOOOOKK","KKOOOOOOOOOOKK","KKOKKOOOOKKOKK","KKOOOOOOOOOOKK","KKOOWWWWWWOOKK","KKOOWWKKWWOOKK",".OOOWWWWWWOOO.","..OOWWWWWWOO..","...OOWRRWOO...","....OOOOOO...."],"bird":[".......BBBB..","......BBBBBB.","......BBWBBOO","......BBBBBOO","B....BBBBBBB.","BB..BBBBBBBB.","BBBBBBBBBBB..",".BBBBBBBBB...","..BBBBBBB....","....O..O.....","....O..O....."],"fish":["....CCCCC....C","..CCCCCCCCC.CC",".CCKKCCCCCCCCC","CCCKKCCCCCCCCC",".CCCCCCCCCCCCC","..CCCCCCCCC.CC","....CCCCC....C"],"frog":[".GG......GG.","GWWG....GWWG","GWKG....GKWG","GGGGGGGGGGGG","GGGGGGGGGGGG","GGGGGGGGGGGG","GGKKKKKKKKGG","GGGGGGGGGGGG",".GGGGGGGGGG.",".GG......GG."],"butterfly":["..K.........K..","...K..KKK..K...",".MMMMMMKMMMMMM.","MMPPMMMKMMMPPMM","MMMMMMMKMMMMMMM",".MMMMM.K.MMMMM.","...MMM.K.MMM...",".MMMMMMKMMMMMM.",".MMPMMMKMMMPMM.","..MMMMMKMMMMM..","...MMM.K.MMM..."],"bee":["....WW..WW....","...WWW..WWW...","....WW..WW....","..YYKKYYKKYY..",".YKYKKYYKKYYY.",".YYYKKYYKKYYYK","..YYKKYYKKYY.."],"owl":[".KK......KK.",".KKKKKKKKKK.","KKKKKKKKKKKK","KYYYKKKKYYYK","KYKYKKKKYKYK","KYYYKOOKYYYK","KKKKKOOKKKKK","KKKKKKKKKKKK",".KKKKKKKKKK.",".KKKKKKKKKK.","..KKKKKKKK..","..OO....OO.."],"penguin":["..KKKKKK..",".KKKKKKKK.",".KWKKKKWK.",".KKKOOKKK.","KKKWWWWKKK","KKWWWWWWKK","KKWWWWWWKK","KKWWWWWWKK","KKWWWWWWKK",".KWWWWWWK.",".KKWWWWKK.","..OO..OO.."],"rabbit":[".WW......WW.",".WPW....WPW.",".WPW....WPW.",".WPW....WPW.",".WW......WW.",".WWWWWWWWWW.","WWWWWWWWWWWW","WWKWWWWWWKWW","WWWWWPPWWWWW","WWWWWWWWWWWW",".WWWWWWWWWW.","..WWWWWWWW.."],"fox":["OO........OO","OOO......OOO","OOOO....OOOO","OOOOOOOOOOOO","OOKOOOOOOKOO","WOOOOOOOOOOW","WWOOOOOOOOWW","WWWOOOOOOWWW",".WWWOOOOWWW.","..WWWKKWWW..","...WWWWWW...","....WWWW...."],"snail":["............G.G.","....OOOOOO..GGG.","..OOOOOOOOOO.GG.",".OOOKKKKKKOOOGG.",".OOKKOOOOKKOOGG.",".OOKKOKKOKKOOGG.",".OOOKKKKKKOOOGG.","..OOOOOOOOOO.GG.","...OOOOOOOO..GG.","GGGGGGGGGGGGGGG.",".GGGGGGGGGGGGG.."],"crab":[".RR........RR.","RRRR......RRRR","RR.RR....RR.RR","..RR......RR..","..RRRRRRRRRR..",".RRWKRRRRKWRR.",".RRRRRRRRRRRR.","..RRRRRRRRRR..","..R..R..R..R..",".R..R....R..R."],"octopus":["..MMMMMMMM..",".MMMMMMMMMM.","MMMMMMMMMMMM","MMWWMMMMWWMM","MMWKMMMMKWMM","MMMMMMMMMMMM","MMMMMMMMMMMM","MM.MM..MM.MM","MM.MM..MM.MM","MM.MM..MM.MM",".M..M...M..M"],"snake":["..GGGGGG......",".GGGGGGGG.....","RRGWWGGGGG....",".GGGGG..GGG...","........GGG...","....GGGGGGG...","...GGGGGGG....","...GGG........","...GGGGGGGGG..",".....GGGGGGGG.","...........GG."],"mouse":[".....KKKK.......","....KPPKKK......","....KPPKKK......","...KKKKKKKKK....","..KKKKKKKKKKKK.P",".KKWKKKKKKKKKKKP","PKKKKKKKKKKKKKPP",".KKKKKKKKKKKKK..","...KK....KK....."],"bat":["......M....M......","......MM..MM......","M.....MMMMMM.....M","MM...MMWMMWMM...MM","MMMMMMMMMMMMMMMMMM","MMMMMMMMMMMMMMMMMM","MMM..MMMMMMMM..MMM","MM....MMMMMM....MM","M......MMMM......M","........MM........"],"turtle":["....GGGGGGG......","..GGGGGGGGGGG....",".GGYYGGYYGGYYG...",".GGGGGGGGGGGGG...",".GGYYGGYYGGYYGGWG","GGGGGGGGGGGGGGGGG","..GG...GG..GG....","..GG...GG..GG...."],"ladybug":["....KKKK....","...KWKKWK...","..RRRKKRRR..",".RRRRKKRRRR.","RRKKRKKRKKRR","RRKKRKKRKKRR","RRRRRKKRRRRR",".RKKRKKRKKR.","..RRRKKRRR..","...RRKKRR..."],"whale":["..W..W............","..W..W............","...WW.............","...BBBBBBBBB......","..BBBBBBBBBBB..B.B",".BBBBBBBBBBBBB.BBB","BBWBBBBBBBBBBBBBB.","BBBBBBBBBBBBBBB...",".BBBBBBBBBBBB.....","..BBBBBBBBB......."],"duck":[".....YYYYY......","....YYYYYYY.....","....YKYYYYY.....","..OOYYYYYYY.....",".OOOYYYYYYY.....","....YYYYYY..YY..","...YYYYYYYYYYY..","...YYYYYYYYYY...","....YYYYYYYY....","BBBBBBBBBBBBBBBB"],"spider":[".......W.......",".......W.......","K...K..W..K...K",".K..K.KKK.K..K.",".K.KKKKKKKKK.K.","..KKKRKKKRKKK..",".K.KKKKKKKKK.K.","K...KKKKKKK...K",".....KKKKK....."]},"faces":{"happy":["....YYYYY....","..YYYYYYYYY..",".YYYYYYYYYYY.",".YY..YYY..YY.","YYY..YYY..YYY","YYYYYYYYYYYYY","YYYYYYYYYYYYY","YY.YYYYYYY.YY","YYY.......YYY",".YYYYYYYYYYY.",".YYYYYYYYYYY.","..YYYYYYYYY..","....YYYYY...."],"sad":["....YYYYY....","..YYYYYYYYY..",".YYYYYYYYYYY.",".YY..YYY..YY.","YYY..YYY..YYY","YYYYYYYYYYYYY","YYYYYYYYYYYYY","YYY.......YYY","YY.YYYYYYY.YY",".YYYYYYYYYYY.",".YYYYYYYYYYY.","..YYYYYYYYY..","....YYYYY...."],"wink":["....YYYYY....","..YYYYYYYYY..",".YYYYYYYYYYY.",".YY..YYYYYYY.","YYY..YYY...YY","YYYYYYYYYYYYY","YYYYYYYYYYYYY","YY.YYYYYYY.YY","YYY.......YYY",".YYYYYYYYYYY.",".YYYYYYYYYYY.","..YYYYYYYYY..","....YYYYY...."],"laughing-tears":["....YYYYY....","..YYYYYYYYY..",".YYYYYYYYYYY.",".YY.YYYYY.YY.","YY.Y.YYY.Y.YY","YYBYYYYYYYBYY","YBYWWWWWWWYBY","YYY.......YYY","YYY.......YYY",".YYY.....YYY.",".YYYYYYYYYYY.","..YYYYYYYYY..","....YYYYY...."],"angry":["....RRRRR....","..RRRRRRRRR..",".RRRRRRRRRRR.",".R.RRRRRRR.R.","RRR..RRR..RRR","RRRRRRRRRRRRR","RRRRRRRRRRRRR","RRR.......RRR","RR.RRRRRRR.RR",".RRRRRRRRRRR.",".RRRRRRRRRRR.","..RRRRRRRRR..","....RRRRR...."],"cool-shades":["....YYYYY....","..YYYYYYYYY..",".YYYYYYYYYYY.","KKKKKKKKKKKKK","YKKKKYYYKKKKY","YYKKKYYYKKKYY","YYYYYYYYYYYYY","YY.YYYYYYY.YY","YYY.......YYY",".YYYYYYYYYYY.",".YYYYYYYYYYY.","..YYYYYYYYY..","....YYYYY...."],"sleeping-zzz":["....YYYYY.....CCCC","..YYYYYYYYY.....C.",".YYYYYYYYYYY...C..",".YYYYYYYYYYY..CCCC","YY...YYY...YY.....","YYYYYYYYYYYYY.....","YYYYYYYYYYYYY..CCC","YYYYYYYYYYYYY...C.","YYYYY..YYYYYY..CCC",".YYYYYYYYYYY......",".YYYYYYYYYYY......","..YYYYYYYYY.......","....YYYYY........."],"surprised":["....YYYYY....","..YYYYYYYYY..",".YYYYYYYYYYY.",".YY..YYY..YY.","YYY..YYY..YYY","YYYYYYYYYYYYY","YYYYYYYYYYYYY","YYYYY...YYYYY","YYYYY...YYYYY",".YYYY...YYYY.",".YYYYYYYYYYY.","..YYYYYYYYY..","....YYYYY...."],"heart-eyes":["....YYYYY....","..YYYYYYYYY..",".RR.RRYRR.RR.",".RRRRRYRRRRR.","Y.RRR.Y.RRR.Y","Y..R..Y..R..Y","YYYYYYYYYYYYY","YY.YYYYYYY.YY","YYY.......YYY",".YYYYYYYYYYY.",".YYYYYYYYYYY.","..YYYYYYYYY..","....YYYYY...."],"crying":["....YYYYY....","..YYYYYYYYY..",".YYYYYYYYYYY.",".YY..YYY..YY.","YYY..YYY..YYY","YYYBYYYYYBYYY","YYYBYYYYYBYYY","YYYBYYYYYBYYY","YYYBYYYYYBYYY",".YYYY...YYYY.",".YYY.YYY.YYY.","..YYYYYYYYY..","....YYYYY...."],"thinking":["....YYYYY....","..YYYYYYYYY..",".YYYYYYYYYYY.",".YYYYYYY..YY.","YYY..YYY..YYY","YYY..YYYYYYYY","YYYYYYYYYYYYY","YYYYYYYYYYYYY","YYY....YYYYYY",".YYYYYYYYYYY.",".KKKKKYYYYYY.","..KKKKKYYYY..","....YYYYY...."],"sick-green":["....GGGGG....","..GGGGGGGGG..",".GGGGGGGGGGG.",".G.G.GGG.G.G.","GGG.GGGGG.GGG","GG.G.GGG.G.GG","GGGGGGGGGGGGG","GGGGGGGGGGGGG","GGG.G.G.G.GGG",".GGG.G.G.GGG.",".GGGGGGGGGGG.","..GGGGGGGGG..","....GGGGG...."],"party-hat":[".....WWW.....",".....MMM.....","....MMMMM....","....RRRRR....","...MMMMMMM...","....YYYYY....","..YYYYYYYYY..",".YY..YYY..YY.","YYY..YYY..YYY","YYYYYYYYYYYYY","YYYYYYYYYYYYY","YY.YYYYYYY.YY","YYY.......YYY",".YYYYYYYYYYY.","..YYYYYYYYY..","....YYYYY...."],"robot-face":[".....YY.....",".....KK.....","KKKKKKKKKKKK","KKKKKKKKKKKK","KK.CC..CC.KK","KK.CC..CC.KK","KKKKKKKKKKKK","KKKKKKKKKKKK","KK..K..K..KK","KK..K..K..KK","KKKKKKKKKKKK","KKKKKKKKKKKK"],"alien-face":["...GGGGGG...",".GGGGGGGGGG.","GGGGGGGGGGGG","G...GGGG...G","GG...GG...GG","GGG..GG..GGG",".GGGGGGGGGG.",".GGGGGGGGGG.","..GGGGGGGG..","...GG..GG...","....GGGG....",".....GG....."],"devil":[".MM.......MM.","..MM.....MM..","..MMMMMMMMM..",".MMMMMMMMMMM.",".M.MMMMMMM.M.","MMM..MMM..MMM","MMMMMMMMMMMMM","MMMMMMMMMMMMM","MM.WWWWWWW.MM",".MM.......MM.",".MMMMMMMMMMM.","..MMMMMMMMM..","....MMMMM...."],"angel-halo":["....WWWWW....","...WW...WW...","....WWWWW....","....YYYYY....","..YYYYYYYYY..",".YY..YYY..YY.","YYY..YYY..YYY","YYYYYYYYYYYYY","YYYYYYYYYYYYY","YY.YYYYYYY.YY","YYY.......YYY",".YYYYYYYYYYY.","..YYYYYYYYY..","....YYYYY...."],"nerd-glasses":["....YYYYY....","..YYYYYYYYY..",".YYYYYYYYYYY.",".KKKKKKKKKKK.","KKY.YKYKY.YKK","KKYYYKYKYYYKK","YKKKKKYKKKKKY","YYYYYYYYYYYYY","YYY.......YYY",".YYYYWWWYYYY.",".YYYYYYYYYYY.","..YYYYYYYYY..","....YYYYY...."],"mustache":["....YYYYY....","..YYYYYYYYY..",".YYYYYYYYYYY.",".YY..YYY..YY.","YYY..YYY..YYY","YYYYYYYYYYYYY","YYYYYYYYYYYYY","YYYKKKKKKKYYY","YYKKKYYYKKKYY",".YYYYYYYYYYY.",".YYYYYYYYYYY.","..YYYYYYYYY..","....YYYYY...."],"kiss":["....YYYYY.........","..YYYYYYYYY.......",".YYYYYYYYYYY......",".YY..YYYYYYY.RR.RR","YYY..YYY...YYRRRRR","YYYYYYYYYYYYY.RRR.","YYYYYYYYYYYYY..R..","YYYYYYYPPPYYY.....","YYYYYYPPPYYYY.....",".YYYYYYYYYYY......",".YYYYYYYYYYY......","..YYYYYYYYY.......","....YYYYY........."],"grimace":["....YYYYY....","..YYYYYYYYY..",".YYYYYYYYYYY.",".YY..YYY..YY.","YYY..YYY..YYY","YYYYYYYYYYYYY","YYYYYYYYYYYYY","YYWWWWWWWWWYY","YYW.W.W.W.WYY",".YWWWWWWWWWY.",".YYYYYYYYYYY.","..YYYYYYYYY..","....YYYYY...."],"rolling-eyes":["....YYYYY....","..YYYYYYYYY..",".YYYYYYYYYYY.",".YW.WYYYW.WY.",".YWWWYYYWWWY.","YYWWWYYYWWWYY","YYYYYYYYYYYYY","YYYYYYYYYYYYY","YYYY.....YYYY",".YYYYYYYYYYY.",".YYYYYYYYYYY.","..YYYYYYYYY..","....YYYYY...."]},"food":{"pizza-slice":["OOOOOOOOOOO","OOOOOOOOOOO",".YYYYYYYYY.",".YRRYYYRRY.","..YYYYYYY..","..YYRRYYY..","...YYYYY...","...YYYYY...","....YYY....","....YYY....",".....Y.....",".....Y....."],"burger":["...OOOOOO...",".OOOOOOOOOO.","OOWOOWOOOWOO","OOOOOOOOOOOO","GGGGGGGGGGGG","RRRRRRRRRRRR","RRRRRRRRRRRR","OOOOOOOOOOOO","OOOOOOOOOOOO",".OOOOOOOOOO."],"hotdog":["...RRRRRRRRRR...","..RRRRRRRRRRRR..","..RYYRRYYRRYYR..",".RRRYYRRYYRRYYR.","OOOOOOOOOOOOOOOO","OOOOOOOOOOOOOOOO","OOOOOOOOOOOOOOOO",".OOOOOOOOOOOOOO.","..OOOOOOOOOOOO.."],"taco":["...GRRGGRRG...",".YGRRGGGGRRGY.","YYYYYYYYYYYYYY","YYYYYYYYYYYYYY",".YYYYYYYYYYYY.",".YYYYYYYYYYYY.","..YYYYYYYYYY..","...YYYYYYYY...","....YYYYYY....",".....YYYY....."],"donut":["...PPPPPP...",".PPPPPPPPPP.","PPYPPPPWPPPP","PPPP....PPPP","PWPP....PPYP","OOPP....PPOO","OOOO....OOOO",".OOOOOOOOOO.","...OOOOOO..."],"ice-cream":["...PPP...","..PPPPP..",".PPPPPPP.",".PWWPPPP.",".PPPPPPP.","..PPPPP..","OOOOOOOOO",".OYOOYOO.",".OOYOOYO.","..OYOOY..","..OOYOO..","...OOO...","....O...."],"cake-slice":["....RR....","....RR....","PPPPPPPPPP","PPPPPPPPPP","WWWWWWWWWW","WWWWWWWWWW","PPPPPPPPPP","WWWWWWWWWW","WWWWWWWWWW"],"cherry":[".....G.....","....G.G....","...G...G...","..G.....G..","..G.....G..",".RR.....RR.","RRRR...RRRR","RWRR...RWRR","RRRR...RRRR",".RR.....RR."],"banana":["..KK.......","..YY.......",".YYY.......",".YYY.......",".YYY.......",".YYY.......",".YYYY......","..YYYY.....","..YYYYYY...","...YYYYYYY.","....YYYYYYY","......YYYYK"],"apple":[".....K....","...GGK....","..GGGK....",".RRRRRRRR.","RRWRRRRRRR","RWWRRRRRRR","RWRRRRRRRR","RRRRRRRRRR","RRRRRRRRRR",".RRRRRRRR.",".RRR..RRR."],"watermelon":["RRRRRRRRRRRRRR","RRKRRRKRRRKRRR","RRRRKRRRKRRRKR",".RRKRRRKRRRKR.",".RRRRRRRRRRRR.",".WWWWWWWWWWWW.","..GGGGGGGGGG..","...GGGGGGGG...",".....GGGG....."],"grapes":["....G....","..GGG....","MMMMMMMMM","MWMMMMWMM","MMMMMMMMM",".MMMMMMM.",".MMWMMMM.","..MMMMM..","..MMMMM..","...MMM...","...MMM...","....M...."],"beer-mug":[".WW.WWWW.WW.","WWWWWWWWWW..","WWWWWWWWWW..",".YYYYYYYYKK.",".YYYYYYYYK.K",".YWWYYYYYK.K",".YYYYYYYYK.K",".YYYYYYYYKK.",".YYYYYYYY...",".YYYYYYYY...",".YYYYYYYY..."],"cocktail":["WWWWWWWWWWW",".WCCCCCCCW.","..WCCCCCW..","...WCGCW...","....WCW....",".....W.....",".....W.....",".....W.....",".....W.....",".....W.....","...WWWWW...","..WWWWWWW.."],"wine-glass":[".WWWWWWW.",".W.....W.",".WRRRRRW.",".WRRRRRW.",".WRRRRRW.","..WRRRW..","...WWW...","....W....","....W....","....W....","....W....","...WWW...","..WWWWW.."],"soda-cup":["......RR..",".....RR...","WWWWWWWWWW","WWWWWWWWWW",".BBBBBBBB.",".BBBBBBBB.",".BBWWBBBB.",".BBBBBBBB.",".BBBBBBBB.","..BBBBBB..","..BBBBBB..","..BBBBBB..","..BBBBBB.."],"popcorn":[".WW.WWWW.WW.","WWWWWWWWWWWW","WYWWYWWYWWYW","RRRRRRRRRRRR","RRWWRRWWRRWW","RRWWRRWWRRWW","RRWWRRWWRRWW","RRWWRRWWRRWW","RRWWRRWWRRWW","RRWWRRWWRRWW","RRWWRRWWRRWW","RRWWRRWWRRWW"],"egg-fried":["....WWWW.....","..WWWWWWWW...",".WWWWWWWWWW..",".WWWYYYWWWWW.","WWWYYYYYWWWWW","WWWYYYYYWWWW.",".WWWYYYWWWWW.","..WWWWWWWWW..","....WWWWW...."],"avocado":["...GGGG...","..GGGGGG..",".GGYYYYGG.",".GYYYYYYG.",".GYYYYYYG.","GGYYYYYYGG","GGYOOOOYGG","GGYOOOOYGG","GGYYOOYYGG",".GYYYYYYG.",".GGYYYYGG.","..GGGGGG.."],"cookie":["...OOOOO...","..OOOOOOO..",".OOKOOOKOO.","OOOOOKOOOOO","OOKOOOOOKOO","OOOOOKOOOOO",".OOKOOOKOO.","..OOOOOOO..","...OOOOO..."],"fries":[".Y...Y...Y.",".Y.Y.Y.Y.Y.",".Y.Y.Y.Y.Y.",".YYYYYYYYY.","RRRRRRRRRRR","RRRRRRRRRRR","RRRRRRRRRRR","RRRRRRRRRRR",".RRRRRRRRR.",".RRRRRRRRR.",".RRRRRRRRR.","..RRRRRRR.."],"sushi":["..OOOKKKOOO..",".OOOOKKKOOOO.","OOOOOKKKOOOOO",".WWWWKKKWWWW.","WWWWWKKKWWWWW","WWWWWKKKWWWWW","WWWWWKKKWWWWW",".WWWWKKKWWWW."]},"nature":{"rainbow":[".......RRRRRR.......",".....RRRRRRRRRR.....","...RRRRYYYYYYRRRR...","..RRRYYYYYYYYYYRRR..","..RRYYYYGGGGYYYYRR..",".RRYYYGGGGGGGGYYYRR.",".RRYYGGGBBBBGGGYYRR.","RRYYYGGBBBBBBGGYYYRR","RRYYGGBBB..BBBGGYYRR","RRYYGGBB....BBGGYYRR"],"lightning-storm":["...KKKKKK...","..KKKKKKKK..",".KKKKKKKKKK.","KKKKKKKKKKKK","KKKKKKKKKKKK",".KKKKKKKKKK.","....YYYYY...","...YYYY.....","..YYYYYYY...","....YYYY....","...YYY......","..YY........","..Y........."],"tornado":["KKKKKKKKKKK",".KKKKKKKKK.","..KKKKKKKK.",".KKKKKKK...","...KKKKKK..","..KKKKK....","...KKKK....","...KKKK....","....KKK....","....KK.....","...KK......","....KK.....",".....K....."],"snowflake":["C....C....C",".C...C...C.","..C..C..C..","...C.C.C...","....CCC....","CCCCCWCCCCC","....CCC....","...C.C.C...","..C..C..C..",".C...C...C.","C....C....C"],"raindrop":["...B...","...B...","..BBB..","..BBB..",".BBBBB.",".BWBBB.","BBWBBBB","BBWBBBB","BBBBBBB",".BBBBB.","..BBB.."],"leaf":[".........GG.",".......GGGG.",".....GGGGGG.","....GGGG.GG.","...GGGG.GGG.","..GGGG.GGG..","..GGG.GGGG..",".GGG.GGGG...",".GG.GGG.....",".G.GGG......",".GGGG.......","GG.........."],"tree":["....GGGG....","..GGGGGGGG..",".GGGGGGGGGG.",".GGGGGGGGGG.","GGGGGGGGGGGG","GGGGGGGGGGGG",".GGGGGGGGGG.","..GGGGGGGG..","....GGGG....",".....OO.....",".....OO.....",".....OO.....","....OOOO...."],"cactus":["....PP....","...GGGG...","...GGGG...","GG.GGGG.GG","GG.GGGG.GG","GG.GGGG.GG","GGGGGGGGGG","...GGGG...","...GGGG...","...GGGG...","...GGGG...","...GGGG..."],"mountain":[".....WW.........","....WWWW........","...KWWWWK.......","...KKKKKK...WW..","..KKKKKKK..WWWW.","..KKKKKKKK.KWWK.",".KKKKKKKKK.KKKK.",".KKKKKKKKKKKKKK.","KKKKKKKKKKKKKKK.","KKKKKKKKKKKKKKKK"],"volcano":["..Y..R.R..Y...",".....RRR......","....RRRRR.....","....KRRRK.....","...KKRRRKK....","...KKKRKKK....","..KKKKRKKKK...","..KKKKRKKKK...",".KKKKKRKKKKK..",".KKKKKKKKKKK..","KKKKKKKKKKKKK.","KKKKKKKKKKKKKK"],"saturn":[".....YYYYYY.....","....YYYYYYYY....","...YOOOOOOOOY...","CC.YYYYYYYYYY.CC",".CCYYYYYYYYYYCC.","..CCCCCCCCCCCC..","...YOOOOOOOOY...","....YYYYYYYY....",".....YYYYYY....."],"comet":["......CC............","....CCCCCCCCC.......","..WWWCCCCCCCCCCC....",".WWWWWCCCCCCCCCCCC..",".WWWWWCCCCCCCCCCCCCC",".WWWWWCCCCCCCCCCC...","..WWWCCCCCCCCC......","....CCCCCCC.........","......CC............"],"telescope":["............Y..","...........YYY.","........BBBBBY.",".......BBBBB...","......BBBB.....",".....BBBB......","....BBBB.......","...BBB.........",".....KKK.......","....KKKKK......","...K..K..K.....","..K...K...K....",".K....K....K..."],"astronaut-helmet":["...WWWWWW...","..WWWWWWWW..",".WWWWWWWWWW.",".WWCCCCCCWW.","WWCCWCCCCCWW","WWCCCCCCCCWW","WWCCCCCCCCWW",".WWCCCCCCWW.",".WWWWWWWWWW.","..WWWWWWWW..",".KKKKKKKKKK.",".KKKKKKKKKK."],"crescent-stars":[".....YYYY...W..","...YYYYYY..WWW.","..YYYYY.....W..",".YYYY..........",".YYY...........","YYYY.........W.","YYYY...........","YYYY.....W.....",".YYY...........",".YYYY..........","..YYYYY.....W..","...YYYYYY......",".....YYYY......"],"sunrise":[".......YY.......",".YY....YY....YY.","..YY........YY..","......OOOO......","....OOOOOOOO....","..OOOOOOOOOOOO..",".OOOOOOOOOOOOOO.","BBBBBBBBBBBBBBBB","BBBBBBBYYBBBBBBB",".BB..BB.BB..BB.."],"wave-sea":["...BBBBB........","..BBBBBBBB......",".BBBWWWWBBB.....",".BBWW..WWBB.....","BBBW....WWB.....","BBB......W......","BBB.............","BBBB..........C.","BBBBB.......CCB.","BBBBBBB..CCBBBBB","BBBBBBBBBBBBBBBB"],"campfire":[".....R......",".....RR.....","....RRR..R..","...RRRR.RR..","...RRRRRRR..","..RROORRRR..","..ROOOOORR..",".RROOYYOOR..",".ROOYYYYOOR.",".ROYYYYYYO..",".KK......KK.","...KKKKKK..."],"four-leaf-clover":[".GG.....GG.","GGGG...GGGG","GGGGG.GGGGG",".GGGGGGGGG.","..GGGGGGG..",".GGGGGGGGG.","GGGGGGGGGGG","GGGG.G.GGGG",".GG..G..GG.",".....G.....",".....G.....","....GG.....","....G......"],"palm-tree":["....GGG.GGG...","..GGGGGGGGGG..",".GGG.GGGG.GGG.",".GG...GG...GG.",".G....GO....G.","......OO......","......OO......",".....OO.......",".....OO.......",".....OO.......","......OO......","......OOO.....","....YYYYYYY..."],"earth":["...BBBBBB...","..GGGBBBBB..",".BGGGGBBGGB.","BBGGGGBBGGGB","BBBGGBBGGGGB","BBBBBBBGGGBB","BBBBBBGGGGBB","BBGBBBBGGBBB","BBGGBBBBBBBB",".BGGGBBBBBB.","..BGGBBBBB..","...BBBBBB..."],"meteor":["............RR","..........RRR.","....R....RRR..",".....R..RRR...","......RRRR....","....OOOOR.....","...OOOOO......","..YYYOO.......",".KKYYYO.......",".KKKKYY.......",".KKKKK........","..KKK........."]},"office":{"laptop":["..KKKKKKKKKK..","..KCCCCCCCCK..","..KCWWCCCCCK..","..KCCCCCCCCK..","..KCCCCCCCCK..","..KCCCCCCCCK..","..KKKKKKKKKK..",".KKKKKKKKKKKK.","KKKKKKKKKKKKKK","KKKKKKKKKKKKKK"],"keyboard-key":[".KKKKKKKKK.","KWWWWWWWWWK","KWWWWWWWWWK","KWW.BBB.WWK","KWWB...BWWK","KWWB...BWWK","KWWBBBBBWWK","KWWB...BWWK","KWWB...BWWK","KWWWWWWWWWK",".KKKKKKKKK."],"mouse-cursor":["W........","WW.......","WWW......","WWWW.....","WWWWW....","WWWWWW...","WWWWWWW..","WWWWWWWW.","WWWWW....","WW.WW....","W...WW...","....WW..."],"floppy-disk":["BBBBBBBBBBB.","BBBKKWKKBBB.","BBBKKWKKBBBB","BBBKKWKKBBBB","BBBKKKKKBBBB","BBBBBBBBBBBB","BWWWWWWWWWWB","BWWWWWWWWWWB","BWWWWWWWWWWB","BWWWWWWWWWWB","BWWWWWWWWWWB","BBBBBBBBBBBB"],"cd":["...CCCCCC...","..CCCCCCCC..",".CCWWCCCCCC.","CCWWCCCCCCCC","CCCCCWWCCCCC","CCCCW..WCCCC","CCCCW..WCCCC","CCCCCWWCCCCC","CCCCCCCCCCCC",".CCCCCCCCCC.","..CCCCCCCC..","...CCCCCC..."],"battery-low":["WWWWWWWWWWWWWWWW..","W..............W..","W.RRR..........W..","W.RRR..........WWW","W.RRR..........WWW","W.RRR..........WWW","W.RRR..........WWW","W.RRR..........W..","W..............W..","WWWWWWWWWWWWWWWW.."],"battery-full":["WWWWWWWWWWWWWWWW..","W..............W..","W.GGGGGGGGGGGG.W..","W.GGGGGGGGGGGG.WWW","W.GGGGGGGGGGGG.WWW","W.GGGGGGGGGGGG.WWW","W.GGGGGGGGGGGG.WWW","W.GGGGGGGGGGGG.W..","W..............W..","WWWWWWWWWWWWWWWW.."],"wifi-bars":["...BBBBBBB...",".BB.......BB.",".............","....BBBBB....","..BB.....BB..",".............",".....BBB.....","....B...B....",".............",".....BBB.....",".....BBB....."],"speaker":[".......W......","......WW....C.",".....WWW.C..C.","WWWWWWWW..C.C.","WWWWWWWW..C.C.","WWWWWWWW..C.C.","WWWWWWWW..C.C.","WWWWWWWW..C.C.",".....WWW.C..C.","......WW....C.",".......W......"],"mute":[".......W......","......WW......",".....WWW......","WWWWWWWW.R...R","WWWWWWWW..R.R.","WWWWWWWW...R..","WWWWWWWW..R.R.","WWWWWWWW.R...R",".....WWW......","......WW......",".......W......"],"mic":["...WWW...","..WWWWW..","..WWWWW..","..WWWWW..","..WWWWW..","..WWWWW..","...WWW...",".K.....K.",".KK...KK.","..KKKKK..","....K....","....K....","..KKKKK.."],"video-cam":[".BBBBBBBB......","BBBBBBBBB......","BBWWBBBBB....W.","BWWWWBBBB...WW.","BWWWWBBBB..WWW.","BWWWWBBBB..WWW.","BBWWBBBBB...WW.","BBBBBBBBB....W.",".BBBBBBBB......"],"calendar":["..W...W...W..","RRRRRRRRRRRRR","RRRRRRRRRRRRR","WWWWWWWWWWWWW","W...........W","W.W.W.W.W.W.W","W...........W","W.W.W.W.W.W.W","W...........W","W.W.W.R.W.W.W","W...........W","WWWWWWWWWWWWW"],"clipboard":["....KKKK....",".OOOKKKKOOO.",".OOOOOOOOOO.",".OWWWWWWWWO.",".OWWWWWWWWO.",".OWKKKKKWWO.",".OWWWWWWWWO.",".OWKKKKKWWO.",".OWWWWWWWWO.",".OWKKKWWWWO.",".OWWWWWWWWO.",".OOOOOOOOOO."],"pencil":[".........PPP","........PPP.",".......WWW..","......YYY...",".....YYY....","....YYY.....","...YYY......","..YYY.......",".YYY........","KK..........","K..........."],"scissors":["KK.........KK",".KK.......KK.","..KK.....KK..","...KK...KK...","....KK.KK....",".....KKK.....",".....KKK.....","....KK.KK....","...RR...RR...","..R..R.R..R..","..R..R.R..R..","...RR...RR..."],"paperclip":["..BBB..",".B...B.",".B...B.",".B...B.",".B.B.B.",".B.B.B.",".B.B.B.",".B.B.B.",".B.B.B.","..B.B..","...B..."],"trash":["....KKKK....","KKKKKKKKKKKK",".KKKKKKKKKK.",".K..K..K..K.",".K..K..K..K.",".K..K..K..K.",".K..K..K..K.",".K..K..K..K.",".K..K..K..K.","..KKKKKKKK.."],"hourglass":["WWWWWWWWWWW",".W.......W.",".W.YYYYY.W.","..W.YYY.W..","...W.Y.W...","....WYW....","....WYW....","...W.Y.W...","..W..Y..W..",".W..YYY..W.",".W.YYYYY.W.","WWWWWWWWWWW"],"stopwatch":["....WWWW....",".....WW.....","...WWWWWW...","..WW....WW..",".W...R....W.",".W...R....W.",".W...RR...W.",".W........W.","..WW....WW..","...WWWWWW..."],"gear":[".....KKK.....",".....KKK.....",".KK.KKKKK.KK.",".KKKKKKKKKKK.","..KKKKKKKKK..","KKKKK...KKKKK","KKKK.....KKKK","KKKKK...KKKKK","..KKKKKKKKK..",".KKKKKKKKKKK.",".KK.KKKKK.KK.",".....KKK.....",".....KKK....."],"warning-triangle":["......Y......",".....YYY.....",".....Y.Y.....","....YY.YY....","....YY.YY....","...YYY.YYY...","...YYY.YYY...","..YYYYYYYYY..","..YYYY.YYYY..",".YYYYY.YYYYY.","YYYYYYYYYYYYY","YYYYYYYYYYYYY"]},"retro":{"space-invader-crab":["....GG..........GG....","....GG..........GG....","......GG......GG......","......GG......GG......","....GGGGGGGGGGGGGG....","....GGGGGGGGGGGGGG....","..GGGG..GGGGGG..GGGG..","..GGGG..GGGGGG..GGGG..","GGGGGGGGGGGGGGGGGGGGGG","GGGGGGGGGGGGGGGGGGGGGG","GG..GGGGGGGGGGGGGG..GG","GG..GGGGGGGGGGGGGG..GG","GG..GG..........GG..GG","GG..GG..........GG..GG","......GGGG..GGGG......","......GGGG..GGGG......"],"space-invader-squid":["......CCCC......","......CCCC......","....CCCCCCCC....","....CCCCCCCC....","..CCCCCCCCCCCC..","..CCCCCCCCCCCC..","CCCC..CCCC..CCCC","CCCC..CCCC..CCCC","CCCCCCCCCCCCCCCC","CCCCCCCCCCCCCCCC","..CC..CCCC..CC..","..CC..CCCC..CC..","CC............CC","CC............CC","..CC........CC..","..CC........CC.."],"galaga-ship":["......W......","......W......",".....WWW.....",".....WRW.....",".....WRW.....","..B..WWW..B..","..B.WWWWW.B..","..BWWWWWWWB..",".WWWWWRWWWWW.","WWWWWRRRWWWWW","WWW.WWWWW.WWW","WW...WWW...WW","W.....W.....W"],"asteroid":["...WWWW.WW...","..W....W..W..",".W.........W.","W...........W","W...........W",".W..........W","W...........W","W...........W",".W.........W.",".W........W..","..W......W...","...WWWWWW...."],"joystick":[".....RRRR.....","....RRRRRR....","....RRRRRR....",".....RRRR.....","......KK......","......KK......","......KK......","......KK......","......KK..YY..",".KKKKKKKKKKKK.","KKKKKKKKKKKKKK","KKKKKKKKKKKKKK"],"arcade-cabinet":["..MMMMMMMMMM..",".MMMMMMMMMMMM.",".MYYYYYYYYYYM.",".MYYYYYYYYYYM.",".MMMMMMMMMMMM.",".MMCCCCCCCCMM.",".MMCCCCCCCCMM.",".MMCCCCCCCCMM.",".MMMMMMMMMMMM.","MMMMMMMMMMMMMM","MMRRMMMRRMMMMM","MMMMMMMMMMMMMM",".MMMMMMMMMMMM.",".MMM......MMM."],"tetris-l":["OOOO.....","OOOO.....","OOOO.....","OOOO.....",".........","OOOO.....","OOOO.....","OOOO.....","OOOO.....",".........","OOOO.OOOO","OOOO.OOOO","OOOO.OOOO","OOOO.OOOO"],"tetris-t":["MMMM.MMMM.MMMM","MMMM.MMMM.MMMM","MMMM.MMMM.MMMM","MMMM.MMMM.MMMM","..............",".....MMMM.....",".....MMMM.....",".....MMMM.....",".....MMMM....."],"tetris-s":[".....GGGG.GGGG",".....GGGG.GGGG",".....GGGG.GGGG",".....GGGG.GGGG","..............","GGGG.GGGG.....","GGGG.GGGG.....","GGGG.GGGG.....","GGGG.GGGG....."],"game-heart-container":["..RRR...RRR..",".RRRRR.RRRRR.","RRRRRRRRRRRRR","RRWRRRRRRRRRR","RRWRRRRRRRRRR","RRRRRRRRRRRRR",".RRRRRRRRRRR.","..RRRRRRRRR..","...RRRRRRR...","....RRRRR....",".....RRR.....","......R......"],"sword":["....W....","...WWW...","...WWW...","...WWW...","...WWW...","...WWW...","...WWW...","...WWW...",".YYYYYYY.","...OOO...","...OOO...","...OOO...","...YYY..."],"shield":["WWWWWWWWWWW","WBBBBBBBBBW","WBBBBYBBBBW","WBBBBYBBBBW","WBYYYYYYYBW","WBBBBYBBBBW","WBBBBYBBBBW","WBBBBYBBBBW",".WBBBYBBBW.",".WBBBBBBBW.","..WBBBBBW..","...WBBBW...","....WBW....",".....W....."],"potion":["....OO....","....OO....","...WWWW...","...W..W...","..W....W..",".W......W.",".WMMMMMMW.",".WMMMMMMW.",".WMWMMMMW.",".WMMMMMMW.","..WMMMMW..","...WWWW..."],"treasure-chest":["..OOOOOOOOO..",".OOOOOOOOOOO.","OOOOOOOOOOOOO","OOOOOOOOOOOOO","YYYYYYYYYYYYY","OOOOOYYYOOOOO","OOOOOY.YOOOOO","OOOOOYYYOOOOO","OOOOOOOOOOOOO","OOOOOOOOOOOOO","OOOOOOOOOOOOO"],"crown-royal":["Y.....Y.....Y","Y....YYY....Y","YY...YYY...YY","YYY..YYY..YYY","YYYY.YYY.YYYY","YYYYYYYYYYYYY","YYYYYYYYYYYYY","YRYYYYBYYYYRY","YYYYYYYYYYYYY","YYYYYYYYYYYYY"],"dice":[".WWWWWWWWWW.","WWWWWWWWWWWW","WW..WWWW..WW","WW..WWWW..WW","WWWWWWWWWWWW","WWWWW..WWWWW","WWWWW..WWWWW","WWWWWWWWWWWW","WW..WWWW..WW","WW..WWWW..WW","WWWWWWWWWWWW",".WWWWWWWWWW."],"eight-ball":["....KKKKK....","..KKKKKKKKK..",".KKKKKKKKKKK.",".KKKKWWWKKKK.","KKKKW...WKKKK","KKKWW.W.WWKKK","KKKWW...WWKKK","KKKWW.W.WWKKK","KKKKW...WKKKK",".KKKKWWWKKKK.",".KKKKKKKKKKK.","..KKKKKKKKK..","....KKKKK...."],"trophy":[".YYYYYYYYYYY.","Y.YYYYYYYYY.Y","Y.YYYYYYYYY.Y","Y.YYYYYYYYY.Y",".Y.YYYYYYY.Y.","..Y.YYYYY.Y..","....YYYYY....",".....YYY.....","......Y......","......Y......","....YYYYY....","...YYYYYYY..."],"bomb":["........Y.Y..",".........O...","........Y.Y..",".......OO....","..KKKKKOO....",".KKKKKKK.....","KKWKKKKKK....","KWWKKKKKK....","KKKKKKKKK....","KKKKKKKKK....",".KKKKKKK.....","..KKKKK......"],"key-gold":["..YYYY..",".YY..YY.",".YY..YY.","..YYYY..","...YY...","...YY...","...YY...","...YY...","...YY...","...YYYY.","...YY...","...YYYY."],"coin-star":["....YYYYY....","..YYYYYYYYY..",".YYYYYYYYYYY.",".YYYYYYYYYYY.","YYYYYYWYYYYYY","YYYYYWWWYYYYY","YYYYWWWWWYYYY","YYYYYWWWYYYYY","YYYYYYWYYYYYY",".YYYYYYYYYYY.",".YYYYYYYYYYY.","..YYYYYYYYY..","....YYYYY...."],"boombox":["....KKKKKKKKKKKK....","....K..........K....","KKKKKKKKKKKKKKKKKKKK","K.WWWW.KKKKKK.WWWW.K","KW....WKYYYYKW....WK","KW.WW.WKYYYYKW.WW.WK","KW.WW.WKKKKKKW.WW.WK","KW....WKRRKKKW....WK","K.WWWW.KKKKKK.WWWW.K","KKKKKKKKKKKKKKKKKKKK"]}};
+const STAMP_PACKS_EXTRA = /* 204 stamps in 9 packs — authored + visually QA’d by sprite agents */{"work":{"obj-headset":["...WWWWWW...","..W......W..","..W......W..","WWWW....WWWW","WWWW....WWWW","WWWW....WWWW","WWWW....WWWW","WWWW....WWWW","WWWW....WWWW","..WW........","....MMM.....","............"],"obj-microphone":[".....MM.....","....MMMM....","....MMMM....","....MMMM....","....MMMM....",".MM.MMMM.MM.",".MM.MMMM.MM.",".MM......MM.",".MMMMMMMMMM.",".....MM.....","..MMMMMMMM..","............"],"obj-camera":["............","..CCC...YY..","CCCCCCCCCCCC","CCCCCCCCCCCC","CCCC.WW.CCCC","CCC.W..W.CCC","CCC.W..W.CCC","CCCC.WW.CCCC","CCCCCCCCCCCC","CCCCCCCCCCCC","............","............"],"obj-laptop":["..WWWWWWWW..","..WBBBBBBW..","..WBBBBBBW..","..WBBBBBBW..","..WBBBBBBW..","..WBBBBBBW..","..WWWWWWWW..",".WWWWWWWWWW.","WWWWWWWWWWWW","............"],"obj-phone-ringing":["............","..Y......Y..",".Y........Y.","..Y......Y..","...GGGGGG...","..GGGGGGGG..",".GGG....GGG.","GGGG....GGGG","GGGG....GGGG","GGGG....GGGG",".GGG....GGG.","............"],"obj-calendar":["..WW....WW..","RRRRRRRRRRRR","RRRRRRRRRRRR","WWWWWWWWWWWW","W..........W","W.WW.WW.WW.W","W..........W","W.WW.WW.WW.W","W..........W","WWWWWWWWWWWW","............","............"],"obj-clock":["....WWWW....","..WW....WW..",".W........W.","W....Y.....W","W....Y.....W","W....Y.....W","W....YYYY..W","W..........W",".W........W.","..WW....WW..","....WWWW....","............"],"obj-coffee":["..W..W......","...W..W.....","..W..W......","............",".WWWWWWWW...",".WOOOOOOWWW.",".WOOOOOOW.W.",".WOOOOOOWWW.",".WOOOOOOW...",".WOOOOOOW...",".WWWWWWWW...","............"],"obj-tea":[".........WWW",".........WWW",".........WWW","........W...",".......W....",".WWWWWWW.WW.",".WGGGGGW..W.",".WGGGGGW.WW.",".WGGGGGW....","..WGGGW.....","...WWW......","WWWWWWWWW..."],"obj-door-open":["WWWWWWWWWWWW","W.BBB.YYYY.W","W.BBB.YYYY.W","W.BBB.YYYY.W","W.BBB.YYYY.W","W.BBR.YYYY.W","W.BBB.YYYY.W","W.BBB.YYYY.W","W.BBB.YYYY.W","W.BBB.YYYY.W","WWWWWWWWWWWW","............"],"obj-door-closed":["WWWWWWWWWWWW","WBBBBBBBBBBW","WBBBBBBBBBBW","WBBBBBBBBBBW","WBBBBBBBBBBW","WBBBBBBBBRBW","WBBBBBBBBBBW","WBBBBBBBBBBW","WBBBBBBBBBBW","WBBBBBBBBBBW","WWWWWWWWWWWW","............"],"obj-meeting-table":["............",".CC..CC..CC.",".CC..CC..CC.","............",".WWWWWWWWWW.","WWWWWWWWWWWW","WWWWWWWWWWWW",".WWWWWWWWWW.","............",".CC..CC..CC.",".CC..CC..CC.","............"],"obj-presentation":["WWWWWWWWWWWW","W..........W","W.......BB.W","W....BB.BB.W","W....BB.BB.W","W.BB.BB.BB.W","W.BB.BB.BB.W","W..........W","WWWWWWWWWWWW",".....WW.....","...WWWWWW...","............"],"obj-lightbulb":["............","....YYYY....","...YYYYYY...","..YYYYYYYY..","..YYYYYYYY..","..YYYYYYYY..","...YYYYYY...","....YYYY....","....WWWW....","....W..W....","....WWWW....",".....WW....."],"obj-gear":[".WW..WW..WW.",".WW..WW..WW.",".WWWWWWWWWW.",".WWWWWWWWWW.","WWWW....WWWW","WWWW....WWWW","WWWW....WWWW","WWWW....WWWW",".WWWWWWWWWW.",".WWWWWWWWWW.",".WW..WW..WW.",".WW..WW..WW."],"obj-wrench":["..WW....WW..","..WW....WW..","..WWWWWWWW..","..WWWWWWWW..","...WWWWWW...","....WWWW....","....WWWW....","....WWWW....","....WWWW....","...WWWWWW...","...WW..WW...","...WWWWWW..."],"obj-lock":["............","...WWWWWW...","..WW....WW..","..WW....WW..","..WW....WW..","YYYYYYYYYYYY","YYYYYYYYYYYY","YYYYY..YYYYY","YYYYY..YYYYY","YYYYY..YYYYY","YYYYYYYYYYYY","............"],"obj-unlock":["..WWWW......",".WW..WW.....",".WW..WW.....",".WW..WW.....",".....WW.....","GGGGGGGGGGGG","GGGGGGGGGGGG","GGGGG..GGGGG","GGGGG..GGGGG","GGGGG..GGGGG","GGGGGGGGGGGG","............"],"obj-mail":["............","WWWWWWWWWWWW","W.W......W.W","W..W....W..W","W...W..W...W","W....WW....W","W..........W","W..........W","W..........W","WWWWWWWWWWWW","............","............"],"obj-chat-bubble":["............","..CCCCCCCC..",".CCCCCCCCCC.","CCCCCCCCCCCC","C..CC..CC..C","C..CC..CC..C","CCCCCCCCCCCC",".CCCCCCCCCC.","..CCCCCCCC..","..CCC.......","..CC........","............"],"obj-megaphone":["............","............","......RR....",".....RRR....","....RRRR...W",".RRRRRRR.W.W",".RRRRRRR.W.W","..WWRRRR...W","..WW.RRR....","..WW..RR....","..WW........","............"],"obj-rocket":[".....WW.....","....WWWW....","....WWWW....","...WWWWWW...","...WWCCWW...","...WWCCWW...","...WWWWWW...","..RWWWWWWR..",".RRWWWWWWRR.","RRRWWWWWWRRR","....OYYO....",".....OO....."],"obj-trophy":[".YYYYYYYYYY.","YY.YYYYYY.YY","Y..YYYYYY..Y","Y..YYYYYY..Y","YY.YYYYYY.YY","...YYYYYY...","....YYYY....",".....YY.....",".....YY.....","...YYYYYY...","..YYYYYYYY..","............"],"obj-target":["....RRRR....","..RRRRRRRR..",".RRRWWWWRRR.",".RRWWWWWWRR.","RRRWRRRRWRRR","RRRWRRRRWRRR","RRRWRRRRWRRR","RRRWRRRRWRRR",".RRWWWWWWRR.",".RRRWWWWRRR.","..RRRRRRRR..","....RRRR...."]},"gestures":{"hand-thumbs-up":["............","...KK.......","..KOOK......","..KOOK......","..KOOKKKKK..",".KKOOOOOOOK.",".KOOOOOOOOK.",".KOOKOOKOOK.",".KOOOOOOOOK.",".KOOKOOKOOK.",".KKKKKKKKKK.","............"],"hand-thumbs-down":["............",".KKKKKKKKKK.",".KOOKOOKOOK.",".KOOOOOOOOK.",".KOOKOOKOOK.",".KOOOOOOOOK.",".KKOOOOOOOK.","..KOOKKKKK..","..KOOK......","..KOOK......","...KK.......","............"],"hand-wave":["..K.K.K.K...",".KOKOKOKOK..",".KOKOKOKOK..",".KOOOOOOOKC.","KKOOOOOOOK.C","KOOOOOOOOK.C","KOOOOOOOOK.C",".KOOOOOOOKC.","..KOOOOOK...","..KOOOOK....","...KKKK.....","............"],"hand-ok":[".....K.K.K..","....KOKOKOK.",".OOOKOKOKOK.",".O.OKOOOOOK.",".O.OKOOOOOK.",".OOOOOOOOOK.",".KOOOOOOOOK.",".KOOOOOOOOK.",".KOOOOOOOOK.","..KOOOOOOK..","...KKKKKK...","............"],"hand-peace":[".KOK...KOK..",".KOK...KOK..","..KOK.KOK...","..KOOKKOOK..","..KOOOOOOK..",".KOOOOOOOOK.",".KOOOOOOOOK.",".KOOOOOOOOK.",".KOOOOOOOOK.",".KOOOOOOOOK.","..KKKKKKKK..","............"],"hand-fist":["............","............","...KKKKKK...","..KOOOOOOK..",".KOOKOOKOOK.",".KOOOOOOOOK.",".KOOKOOKOOK.",".KOOOOOOOOK.",".KOOOOOOOOK.","..KOOOOOOK..","...KKKKKK...","............"],"hand-clap":["..Y......Y..","...Y....Y...","..KK....KK..",".KOOK..KOOK.",".KOOOKKOOOK.","KOOOOKKOOOOK","KOOOOKKOOOOK","KOOOOKKOOOOK",".KOOOKKOOOK.","..KOOKKOOK..","...KKKKKK...","............"],"hand-point-right":["............","..KKKKK.....",".KOOOOOK....",".KOOOOOK....",".KOOOOOKKKK.",".KOOOOOOOOOK",".KOOOOOOOOOK",".KOOOOOKKKK.",".KOOOOOK....",".KOOOOOK....","..KKKKK.....","............"],"hand-point-left":["............",".....KKKKK..","....KOOOOOK.","....KOOOOOK.",".KKKKOOOOOK.","KOOOOOOOOOK.","KOOOOOOOOOK.",".KKKKOOOOOK.","....KOOOOOK.","....KOOOOOK.",".....KKKKK..","............"],"hand-handshake":["............","............","...KKKKKK...","KKKOOOOOOKKK","KOOOOOOOOOOK","KOOKKOOKKOOK","KOOKKOOKKOOK","KOOOOOOOOOOK","KKKOOOOOOKKK","...KKKKKK...","............","............"],"hand-muscle":[".KKKK.......","KOOOOK......","KOOOOK......","KOOOOKKK....","KOOOOOOKK...",".KOOOOOOOKK.",".KOOOOOOOOK.","..KOOOOOOK..","..KOOOOOOK..","..KOOOOOK...","...KKKKK....","............"],"hand-pray":[".....KK.....","....KOOK....","....KOOK....","...KOKKOK...","...KOKKOK...","..KOOKKOOK..","..KOOKKOOK..",".KOOOKKOOOK.",".KOOOKKOOOK.",".KOOOOOOOOK.","..KKKKKKKK..","............"],"sym-check":["............",".........GG.","........GG..",".......GG...","......GG....","GG...GG.....",".GG.GG......","..GGGG......","...GG.......","............"],"sym-cross":[".RR......RR.","..RR....RR..","...RR..RR...","....RRRR....",".....RR.....",".....RR.....","....RRRR....","...RR..RR...","..RR....RR..",".RR......RR."],"sym-warning":[".....YY.....","....YYYY....","....YKKY....","...YYKKYY...","...YYKKYY...","..YYYKKYYY..","..YYYKKYYY..",".YYYYKKYYYY.",".YYYYYYYYYY.","YYYYYKKYYYYY","YYYYYYYYYYYY","............"],"sym-question":["...CCCCC....","..CCCCCCC...","..CC...CC...",".......CC...","......CC....",".....CC.....","....CCC.....","....CCC.....","............","....CCC.....","....CCC.....","............"],"sym-exclamation":["....RRRR....","....RRRR....","....RRRR....","....RRRR....","....RRRR....",".....RR.....",".....RR.....","............","............","....RRRR....","....RRRR....","............"],"sym-arrow-up":[".....GG.....","....GGGG....","...GGGGGG...","..GGGGGGGG..",".GGGGGGGGGG.","....GGGG....","....GGGG....","....GGGG....","....GGGG....","....GGGG...."],"sym-arrow-down":["....RRRR....","....RRRR....","....RRRR....","....RRRR....","....RRRR....",".RRRRRRRRRR.","..RRRRRRRR..","...RRRRRR...","....RRRR....",".....RR....."],"sym-recycle":[".....GG.....","....GGGG....","...GGGGGG...",".....GG.....",".....GG.....","....GGGG....","...GG..GG...","..GG....GG..",".GG......GG.","GGGG....GGGG",".GG......GG.","............"],"sym-wifi":["............","..CCCCCCCC..",".CC......CC.","C..........C","...CCCCCC...","..CC....CC..",".C........C.","....CCCC....","...C....C...",".....CC.....",".....CC.....","............"],"sym-battery":["............","............","WWWWWWWWWW..","WGGGGGG..W..","WGGGGGG..WWW","WGGGGGG..WWW","WGGGGGG..W..","WWWWWWWWWW..","............","............"],"sym-bell":[".....YY.....","....YYYY....","...YYYYYY...","...YYYYYY...","..YYYYYYYY..","..YYYYYYYY..",".YYYYYYYYYY.",".YYYYYYYYYY.","WWWWWWWWWWWW","............",".....YY.....","............"],"sym-hourglass":["WWWWWWWWWWWW",".WYYYYYYYYW.","..WYYYYYYW..","...WYYYYW...","....WYYW....",".....WW.....",".....WW.....","....W..W....","...W.YY.W...","..W.YYYY.W..",".WYYYYYYYYW.","WWWWWWWWWWWW"]},"emoticons":{"face-neutral":["....YYYY....","..YYYYYYYY..",".YYYYYYYYYY.","YYYYYYYYYYYY","YYYKKYYKKYYY","YYYKKYYKKYYY","YYYYYYYYYYYY","YYYYYYYYYYYY","YYYYKKKKYYYY",".YYYYYYYYYY.","..YYYYYYYY..","....YYYY...."],"face-grin":["....YYYY....","..YYYYYYYY..",".YYYYYYYYYY.","YYYYYYYYYYYY","YYYKKYYKKYYY","YYYKKYYKKYYY","YYYYYYYYYYYY","YYKKKKKKKKYY","YYKWWWWWWKYY",".YKKKKKKKKY.","..YYYYYYYY..","....YYYY...."],"face-wink":["....YYYY....","..YYYYYYYY..",".YYYYYYYYYY.","YYYYYYYYYYYY","YYYKKYYYYYYY","YYYKKYYKKKYY","YYYYYYYYYYYY","YYKYYYYYYKYY","YYYKKKKKKYYY",".YYYYYYYYYY.","..YYYYYYYY..","....YYYY...."],"face-laugh-tears":["....YYYY....","..YYYYYYYY..",".YYYYYYYYYY.","YYYKYYYYKYYY","YYKYKYYKYKYY","CYYYYYYYYYYC","CYKKKKKKKKYC","YYKWWWWWWKYY","YYKKKKKKKKYY",".YYYYYYYYYY.","..YYYYYYYY..","....YYYY...."],"face-heart-eyes":["....YYYY....","..YYYYYYYY..",".YYYYYYYYYY.","YYYYYYYYYYYY","YYRYRYYRYRYY","YYRRRYYRRRYY","YYYRYYYYRYYY","YYKYYYYYYKYY","YYYKKKKKKYYY",".YYYYYYYYYY.","..YYYYYYYY..","....YYYY...."],"face-cool-shades":["....YYYY....","..YYYYYYYY..",".YYYYYYYYYY.","YYYYYYYYYYYY","KKKKKKKKKKKK","YKKKKKKKKKKY","YYKKKYYKKKYY","YYYYYYYYYYYY","YYKYYYYYYKYY",".YYKKKKKKYY.","..YYYYYYYY..","....YYYY...."],"face-sad":["....YYYY....","..YYYYYYYY..",".YYYYYYYYYY.","YYYYKYYKYYYY","YYYKKYYKKYYY","YYYKKYYKKYYY","YYYYYYYYYYYY","YYYYKKKKYYYY","YYYKYYYYKYYY",".YYYYYYYYYY.","..YYYYYYYY..","....YYYY...."],"face-cry":["....YYYY....","..YYYYYYYY..",".YYYYYYYYYY.","YYYYYYYYYYYY","YYYKKYYKKYYY","YYYCCYYCCYYY","YYYCCYYCCYYY","YYYYCYYCYYYY","YYYYKKKKYYYY",".YYKYYYYKYY.","..YYYYYYYY..","....YYYY...."],"face-angry":["....RRRR....","..RRRRRRRR..",".RRRRRRRRRR.","RRKKRRRRKKRR","RRRRKRRKRRRR","RRRKKRRKKRRR","RRRRRRRRRRRR","RRRRKKKKRRRR","RRKRRRRRRKRR",".RRRRRRRRRR.","..RRRRRRRR..","....RRRR...."],"face-shocked":["....YYYY....","..YYYYYYYY..",".YYYYYYYYYY.","YYWWYYYYWWYY","YYKKYYYYKKYY","YYYYYYYYYYYY","YYYYKKKKYYYY","YYYKKYYKKYYY","YYYKKYYKKYYY",".YYYKKKKYYY.","..YYYYYYYY..","....YYYY...."],"face-sleepy":["....YYYY.CCC","..YYYYYYYYC.",".YYYYYYYYYY.","YYYYYYYYYYYY","YYKKKYYKKKYY","YYYKYYYYKYYY","YYYYYYYYYYYY","YYYYYKKYYYYY","YYYYYKKYYYYY",".YYYYYYYYYY.","..YYYYYYYY..","....YYYY...."],"face-sick":["....GGGG....","..GGGGGGGG..",".GGGGGGGGGG.","GGGGGGGGGGGG","GGGKKGGKKGGG","GGGKKGGKKGGG","GGGGGGGGGGGG","GGKGKGKGKGGG","GGGKGKGKGKGG",".GGGGGGGGGG.","..GGGGGGGG..","....GGGG...."],"face-nerd":["....YYYY....","..YYYYYYYY..",".YYYYYYYYYY.","YYYYYYYYYYYY","YKKKKYYKKKKY","YKWWKYYKWWKY","YKWKKYYKKWKY","YKKKKYYKKKKY","YYYYYYYYYYYY",".YYKKKKKKYY.","..YYWWWWYY..","....YYYY...."],"face-thinking":["....YYYY.W..","..YYYYYYYY.W",".YYYYYYYYYY.","YYKKKYYYYYYY","YYYYYYYKKKYY","YYYKKYYKKYYY","YYYYYYYYYYYY","YYYKKKKYYYYY","YYYYYYYYYYYY",".YYYYYYYYYY.","..YYYYOOOO..","....YYOO...."],"face-love":["..RRR..RRR..",".RRRRRRRRRR.","RRRRRRRRRRRR","RRRKKRRKKRRR","RRRRRRRRRRRR",".RRKRRRRKRR.","..RRKKKKRR..","...RRRRRR...","....RRRR....",".....RR....."],"face-kiss":["....YYYY..RR","..YYYYYYYY.R",".YYYYYYYYYY.","YYYYYYYYYYYY","YYYKKYYYYYYY","YYYKKYYKKKYY","YYYYYYYYYYYY","YYYYYPPYYYYY","YYYYPPPPYYYY",".YYYYPPYYYY.","..YYYYYYYY..","....YYYY...."],"face-star-eyes":["....YYYY....","..YYYYYYYY..",".YYYYYYYYYY.","YYYYYYYYYYYY","YYYWYYYYWYYY","YYWWWYYWWWYY","YYWYWYYWYWYY","YYYYYYYYYYYY","YYKKKKKKKKYY",".YKKKKKKKKY.","..YYYYYYYY..","....YYYY...."],"face-dizzy":["....YYYY....","..YYYYYYYY..",".YYYYYYYYYY.","YYYYYYYYYYYY","YYKYKYYKYKYY","YYYKYYYYKYYY","YYKYKYYKYKYY","YYYYYYYYYYYY","YYKKYYKKYYYY",".YYYKKYYKKY.","..YYYYYYYY..","....YYYY...."],"face-party":["C....M.....G","..R.MMM..B..","..MMMMMMMM..","..YYYYYYYY..",".YYYYYYYYYY.",".YYKKYYKKYY.",".YYKKYYKKYY.",".YYYYYYYYYY.",".YKKKKKKKKY.",".YKWWWWWWKY.","..YKKKKKKY..","...YYYYYY..."],"face-skull-smile":["...WWWWWW...",".WWWWWWWWWW.","WWWWWWWWWWWW","WWWWWWWWWWWW","WWKKKWWKKKWW","WWKKKWWKKKWW","WWWWWKKWWWWW","WWWWWWWWWWWW",".WWWWWWWWWW.",".WKWKWKWKWKW","..WWWWWWWW..","...WWWWWW..."],"face-robot":[".....R......",".....K......",".CCCCCCCCCC.","CCCCCCCCCCCC","CCKKCCCCKKCC","KCKKCCCCKKCK","CCCCCCCCCCCC","CCKKKKKKKKCC","CCKCKCKCKKCC","CCKKKKKKKKCC",".CCCCCCCCCC.","...CCCCCC..."],"face-alien":["..GGGGGGGG..",".GGGGGGGGGG.","GGGGGGGGGGGG","GGGGGGGGGGGG","GKKKGGGGKKKG","GKKKGGGGKKKG","GGKGGGGGGKGG",".GGGGGGGGGG.","..GGGGGGGG..","...GGKKGG...","....GGGG....",".....GG....."],"face-ghost-smile":["...WWWWWW...","..WWWWWWWW..",".WWWWWWWWWW.","WWWWWWWWWWWW","WWKKWWWWKKWW","WWKKWWWWKKWW","WWWWWWWWWWWW","WWKWWWWWWKWW","WWWKKKKKKWWW","WWWWWWWWWWWW","WWWWWWWWWWWW","W.WW.WW.WW.W"],"face-poop":[".....OO.....","....OOOO....","...OOOOOO...","..OOOOOOOO..","..OOOOOOOO..",".OOOOOOOOOO.",".OOKKOOKKOO.","OOOKKOOKKOOO","OOOOOOOOOOOO","OOKOOOOOOKOO","OOOKKKKKKOOO","OOOOOOOOOOOO"]},"animals":{"cat":[".O..........O.",".OO........OO.",".OOO......OOO.","OOOOOOOOOOOOOO","OOOOOOOOOOOOOO","OOGGOOOOOOGGOO","OOGGOOOOOOGGOO","OOOOOOOOOOOOOO","OOOOOPPPPOOOOO","OOOOOOPPOOOOOO",".OOOOOOOOOOOO.","..OOOOOOOOOO.."],"dog":["..OOOOOOOOOO..",".OOOOOOOOOOOO.","KKOOOOOOOOOOKK","KKOOOOOOOOOOKK","KKOKKOOOOKKOKK","KKOOOOOOOOOOKK","KKOOWWWWWWOOKK","KKOOWWKKWWOOKK",".OOOWWWWWWOOO.","..OOWWWWWWOO..","...OOWRRWOO...","....OOOOOO...."],"bird":[".......BBBB..","......BBBBBB.","......BBWBBOO","......BBBBBOO","B....BBBBBBB.","BB..BBBBBBBB.","BBBBBBBBBBB..",".BBBBBBBBB...","..BBBBBBB....","....O..O.....","....O..O....."],"fish":["....CCCCC....C","..CCCCCCCCC.CC",".CCKKCCCCCCCCC","CCCKKCCCCCCCCC",".CCCCCCCCCCCCC","..CCCCCCCCC.CC","....CCCCC....C"],"frog":[".GG......GG.","GWWG....GWWG","GWKG....GKWG","GGGGGGGGGGGG","GGGGGGGGGGGG","GGGGGGGGGGGG","GGKKKKKKKKGG","GGGGGGGGGGGG",".GGGGGGGGGG.",".GG......GG."],"butterfly":["..K.........K..","...K..KKK..K...",".MMMMMMKMMMMMM.","MMPPMMMKMMMPPMM","MMMMMMMKMMMMMMM",".MMMMM.K.MMMMM.","...MMM.K.MMM...",".MMMMMMKMMMMMM.",".MMPMMMKMMMPMM.","..MMMMMKMMMMM..","...MMM.K.MMM..."],"bee":["....WW..WW....","...WWW..WWW...","....WW..WW....","..YYKKYYKKYY..",".YKYKKYYKKYYY.",".YYYKKYYKKYYYK","..YYKKYYKKYY.."],"owl":[".KK......KK.",".KKKKKKKKKK.","KKKKKKKKKKKK","KYYYKKKKYYYK","KYKYKKKKYKYK","KYYYKOOKYYYK","KKKKKOOKKKKK","KKKKKKKKKKKK",".KKKKKKKKKK.",".KKKKKKKKKK.","..KKKKKKKK..","..OO....OO.."],"penguin":["..KKKKKK..",".KKKKKKKK.",".KWKKKKWK.",".KKKOOKKK.","KKKWWWWKKK","KKWWWWWWKK","KKWWWWWWKK","KKWWWWWWKK","KKWWWWWWKK",".KWWWWWWK.",".KKWWWWKK.","..OO..OO.."],"rabbit":[".WW......WW.",".WPW....WPW.",".WPW....WPW.",".WPW....WPW.",".WW......WW.",".WWWWWWWWWW.","WWWWWWWWWWWW","WWKWWWWWWKWW","WWWWWPPWWWWW","WWWWWWWWWWWW",".WWWWWWWWWW.","..WWWWWWWW.."],"fox":["OO........OO","OOO......OOO","OOOO....OOOO","OOOOOOOOOOOO","OOKOOOOOOKOO","WOOOOOOOOOOW","WWOOOOOOOOWW","WWWOOOOOOWWW",".WWWOOOOWWW.","..WWWKKWWW..","...WWWWWW...","....WWWW...."],"snail":["............G.G.","....OOOOOO..GGG.","..OOOOOOOOOO.GG.",".OOOKKKKKKOOOGG.",".OOKKOOOOKKOOGG.",".OOKKOKKOKKOOGG.",".OOOKKKKKKOOOGG.","..OOOOOOOOOO.GG.","...OOOOOOOO..GG.","GGGGGGGGGGGGGGG.",".GGGGGGGGGGGGG.."],"crab":[".RR........RR.","RRRR......RRRR","RR.RR....RR.RR","..RR......RR..","..RRRRRRRRRR..",".RRWKRRRRKWRR.",".RRRRRRRRRRRR.","..RRRRRRRRRR..","..R..R..R..R..",".R..R....R..R."],"octopus":["..MMMMMMMM..",".MMMMMMMMMM.","MMMMMMMMMMMM","MMWWMMMMWWMM","MMWKMMMMKWMM","MMMMMMMMMMMM","MMMMMMMMMMMM","MM.MM..MM.MM","MM.MM..MM.MM","MM.MM..MM.MM",".M..M...M..M"],"snake":["..GGGGGG......",".GGGGGGGG.....","RRGWWGGGGG....",".GGGGG..GGG...","........GGG...","....GGGGGGG...","...GGGGGGG....","...GGG........","...GGGGGGGGG..",".....GGGGGGGG.","...........GG."],"mouse":[".....KKKK.......","....KPPKKK......","....KPPKKK......","...KKKKKKKKK....","..KKKKKKKKKKKK.P",".KKWKKKKKKKKKKKP","PKKKKKKKKKKKKKPP",".KKKKKKKKKKKKK..","...KK....KK....."],"bat":["......M....M......","......MM..MM......","M.....MMMMMM.....M","MM...MMWMMWMM...MM","MMMMMMMMMMMMMMMMMM","MMMMMMMMMMMMMMMMMM","MMM..MMMMMMMM..MMM","MM....MMMMMM....MM","M......MMMM......M","........MM........"],"turtle":["....GGGGGGG......","..GGGGGGGGGGG....",".GGYYGGYYGGYYG...",".GGGGGGGGGGGGG...",".GGYYGGYYGGYYGGWG","GGGGGGGGGGGGGGGGG","..GG...GG..GG....","..GG...GG..GG...."],"ladybug":["....KKKK....","...KWKKWK...","..RRRKKRRR..",".RRRRKKRRRR.","RRKKRKKRKKRR","RRKKRKKRKKRR","RRRRRKKRRRRR",".RKKRKKRKKR.","..RRRKKRRR..","...RRKKRR..."],"whale":["..W..W............","..W..W............","...WW.............","...BBBBBBBBB......","..BBBBBBBBBBB..B.B",".BBBBBBBBBBBBB.BBB","BBWBBBBBBBBBBBBBB.","BBBBBBBBBBBBBBB...",".BBBBBBBBBBBB.....","..BBBBBBBBB......."],"duck":[".....YYYYY......","....YYYYYYY.....","....YKYYYYY.....","..OOYYYYYYY.....",".OOOYYYYYYY.....","....YYYYYY..YY..","...YYYYYYYYYYY..","...YYYYYYYYYY...","....YYYYYYYY....","BBBBBBBBBBBBBBBB"],"spider":[".......W.......",".......W.......","K...K..W..K...K",".K..K.KKK.K..K.",".K.KKKKKKKKK.K.","..KKKRKKKRKKK..",".K.KKKKKKKKK.K.","K...KKKKKKK...K",".....KKKKK....."]},"faces":{"happy":["....YYYYY....","..YYYYYYYYY..",".YYYYYYYYYYY.",".YY..YYY..YY.","YYY..YYY..YYY","YYYYYYYYYYYYY","YYYYYYYYYYYYY","YY.YYYYYYY.YY","YYY.......YYY",".YYYYYYYYYYY.",".YYYYYYYYYYY.","..YYYYYYYYY..","....YYYYY...."],"sad":["....YYYYY....","..YYYYYYYYY..",".YYYYYYYYYYY.",".YY..YYY..YY.","YYY..YYY..YYY","YYYYYYYYYYYYY","YYYYYYYYYYYYY","YYY.......YYY","YY.YYYYYYY.YY",".YYYYYYYYYYY.",".YYYYYYYYYYY.","..YYYYYYYYY..","....YYYYY...."],"wink":["....YYYYY....","..YYYYYYYYY..",".YYYYYYYYYYY.",".YY..YYYYYYY.","YYY..YYY...YY","YYYYYYYYYYYYY","YYYYYYYYYYYYY","YY.YYYYYYY.YY","YYY.......YYY",".YYYYYYYYYYY.",".YYYYYYYYYYY.","..YYYYYYYYY..","....YYYYY...."],"laughing-tears":["....YYYYY....","..YYYYYYYYY..",".YYYYYYYYYYY.",".YY.YYYYY.YY.","YY.Y.YYY.Y.YY","YYBYYYYYYYBYY","YBYWWWWWWWYBY","YYY.......YYY","YYY.......YYY",".YYY.....YYY.",".YYYYYYYYYYY.","..YYYYYYYYY..","....YYYYY...."],"angry":["....RRRRR....","..RRRRRRRRR..",".RRRRRRRRRRR.",".R.RRRRRRR.R.","RRR..RRR..RRR","RRRRRRRRRRRRR","RRRRRRRRRRRRR","RRR.......RRR","RR.RRRRRRR.RR",".RRRRRRRRRRR.",".RRRRRRRRRRR.","..RRRRRRRRR..","....RRRRR...."],"cool-shades":["....YYYYY....","..YYYYYYYYY..",".YYYYYYYYYYY.","KKKKKKKKKKKKK","YKKKKYYYKKKKY","YYKKKYYYKKKYY","YYYYYYYYYYYYY","YY.YYYYYYY.YY","YYY.......YYY",".YYYYYYYYYYY.",".YYYYYYYYYYY.","..YYYYYYYYY..","....YYYYY...."],"sleeping-zzz":["....YYYYY.....CCCC","..YYYYYYYYY.....C.",".YYYYYYYYYYY...C..",".YYYYYYYYYYY..CCCC","YY...YYY...YY.....","YYYYYYYYYYYYY.....","YYYYYYYYYYYYY..CCC","YYYYYYYYYYYYY...C.","YYYYY..YYYYYY..CCC",".YYYYYYYYYYY......",".YYYYYYYYYYY......","..YYYYYYYYY.......","....YYYYY........."],"surprised":["....YYYYY....","..YYYYYYYYY..",".YYYYYYYYYYY.",".YY..YYY..YY.","YYY..YYY..YYY","YYYYYYYYYYYYY","YYYYYYYYYYYYY","YYYYY...YYYYY","YYYYY...YYYYY",".YYYY...YYYY.",".YYYYYYYYYYY.","..YYYYYYYYY..","....YYYYY...."],"heart-eyes":["....YYYYY....","..YYYYYYYYY..",".RR.RRYRR.RR.",".RRRRRYRRRRR.","Y.RRR.Y.RRR.Y","Y..R..Y..R..Y","YYYYYYYYYYYYY","YY.YYYYYYY.YY","YYY.......YYY",".YYYYYYYYYYY.",".YYYYYYYYYYY.","..YYYYYYYYY..","....YYYYY...."],"crying":["....YYYYY....","..YYYYYYYYY..",".YYYYYYYYYYY.",".YY..YYY..YY.","YYY..YYY..YYY","YYYBYYYYYBYYY","YYYBYYYYYBYYY","YYYBYYYYYBYYY","YYYBYYYYYBYYY",".YYYY...YYYY.",".YYY.YYY.YYY.","..YYYYYYYYY..","....YYYYY...."],"thinking":["....YYYYY....","..YYYYYYYYY..",".YYYYYYYYYYY.",".YYYYYYY..YY.","YYY..YYY..YYY","YYY..YYYYYYYY","YYYYYYYYYYYYY","YYYYYYYYYYYYY","YYY....YYYYYY",".YYYYYYYYYYY.",".KKKKKYYYYYY.","..KKKKKYYYY..","....YYYYY...."],"sick-green":["....GGGGG....","..GGGGGGGGG..",".GGGGGGGGGGG.",".G.G.GGG.G.G.","GGG.GGGGG.GGG","GG.G.GGG.G.GG","GGGGGGGGGGGGG","GGGGGGGGGGGGG","GGG.G.G.G.GGG",".GGG.G.G.GGG.",".GGGGGGGGGGG.","..GGGGGGGGG..","....GGGGG...."],"party-hat":[".....WWW.....",".....MMM.....","....MMMMM....","....RRRRR....","...MMMMMMM...","....YYYYY....","..YYYYYYYYY..",".YY..YYY..YY.","YYY..YYY..YYY","YYYYYYYYYYYYY","YYYYYYYYYYYYY","YY.YYYYYYY.YY","YYY.......YYY",".YYYYYYYYYYY.","..YYYYYYYYY..","....YYYYY...."],"robot-face":[".....YY.....",".....KK.....","KKKKKKKKKKKK","KKKKKKKKKKKK","KK.CC..CC.KK","KK.CC..CC.KK","KKKKKKKKKKKK","KKKKKKKKKKKK","KK..K..K..KK","KK..K..K..KK","KKKKKKKKKKKK","KKKKKKKKKKKK"],"alien-face":["...GGGGGG...",".GGGGGGGGGG.","GGGGGGGGGGGG","G...GGGG...G","GG...GG...GG","GGG..GG..GGG",".GGGGGGGGGG.",".GGGGGGGGGG.","..GGGGGGGG..","...GG..GG...","....GGGG....",".....GG....."],"devil":[".MM.......MM.","..MM.....MM..","..MMMMMMMMM..",".MMMMMMMMMMM.",".M.MMMMMMM.M.","MMM..MMM..MMM","MMMMMMMMMMMMM","MMMMMMMMMMMMM","MM.WWWWWWW.MM",".MM.......MM.",".MMMMMMMMMMM.","..MMMMMMMMM..","....MMMMM...."],"angel-halo":["....WWWWW....","...WW...WW...","....WWWWW....","....YYYYY....","..YYYYYYYYY..",".YY..YYY..YY.","YYY..YYY..YYY","YYYYYYYYYYYYY","YYYYYYYYYYYYY","YY.YYYYYYY.YY","YYY.......YYY",".YYYYYYYYYYY.","..YYYYYYYYY..","....YYYYY...."],"nerd-glasses":["....YYYYY....","..YYYYYYYYY..",".YYYYYYYYYYY.",".KKKKKKKKKKK.","KKY.YKYKY.YKK","KKYYYKYKYYYKK","YKKKKKYKKKKKY","YYYYYYYYYYYYY","YYY.......YYY",".YYYYWWWYYYY.",".YYYYYYYYYYY.","..YYYYYYYYY..","....YYYYY...."],"mustache":["....YYYYY....","..YYYYYYYYY..",".YYYYYYYYYYY.",".YY..YYY..YY.","YYY..YYY..YYY","YYYYYYYYYYYYY","YYYYYYYYYYYYY","YYYKKKKKKKYYY","YYKKKYYYKKKYY",".YYYYYYYYYYY.",".YYYYYYYYYYY.","..YYYYYYYYY..","....YYYYY...."],"kiss":["....YYYYY.........","..YYYYYYYYY.......",".YYYYYYYYYYY......",".YY..YYYYYYY.RR.RR","YYY..YYY...YYRRRRR","YYYYYYYYYYYYY.RRR.","YYYYYYYYYYYYY..R..","YYYYYYYPPPYYY.....","YYYYYYPPPYYYY.....",".YYYYYYYYYYY......",".YYYYYYYYYYY......","..YYYYYYYYY.......","....YYYYY........."],"grimace":["....YYYYY....","..YYYYYYYYY..",".YYYYYYYYYYY.",".YY..YYY..YY.","YYY..YYY..YYY","YYYYYYYYYYYYY","YYYYYYYYYYYYY","YYWWWWWWWWWYY","YYW.W.W.W.WYY",".YWWWWWWWWWY.",".YYYYYYYYYYY.","..YYYYYYYYY..","....YYYYY...."],"rolling-eyes":["....YYYYY....","..YYYYYYYYY..",".YYYYYYYYYYY.",".YW.WYYYW.WY.",".YWWWYYYWWWY.","YYWWWYYYWWWYY","YYYYYYYYYYYYY","YYYYYYYYYYYYY","YYYY.....YYYY",".YYYYYYYYYYY.",".YYYYYYYYYYY.","..YYYYYYYYY..","....YYYYY...."]},"food":{"pizza-slice":["OOOOOOOOOOO","OOOOOOOOOOO",".YYYYYYYYY.",".YRRYYYRRY.","..YYYYYYY..","..YYRRYYY..","...YYYYY...","...YYYYY...","....YYY....","....YYY....",".....Y.....",".....Y....."],"burger":["...OOOOOO...",".OOOOOOOOOO.","OOWOOWOOOWOO","OOOOOOOOOOOO","GGGGGGGGGGGG","RRRRRRRRRRRR","RRRRRRRRRRRR","OOOOOOOOOOOO","OOOOOOOOOOOO",".OOOOOOOOOO."],"hotdog":["...RRRRRRRRRR...","..RRRRRRRRRRRR..","..RYYRRYYRRYYR..",".RRRYYRRYYRRYYR.","OOOOOOOOOOOOOOOO","OOOOOOOOOOOOOOOO","OOOOOOOOOOOOOOOO",".OOOOOOOOOOOOOO.","..OOOOOOOOOOOO.."],"taco":["...GRRGGRRG...",".YGRRGGGGRRGY.","YYYYYYYYYYYYYY","YYYYYYYYYYYYYY",".YYYYYYYYYYYY.",".YYYYYYYYYYYY.","..YYYYYYYYYY..","...YYYYYYYY...","....YYYYYY....",".....YYYY....."],"donut":["...PPPPPP...",".PPPPPPPPPP.","PPYPPPPWPPPP","PPPP....PPPP","PWPP....PPYP","OOPP....PPOO","OOOO....OOOO",".OOOOOOOOOO.","...OOOOOO..."],"ice-cream":["...PPP...","..PPPPP..",".PPPPPPP.",".PWWPPPP.",".PPPPPPP.","..PPPPP..","OOOOOOOOO",".OYOOYOO.",".OOYOOYO.","..OYOOY..","..OOYOO..","...OOO...","....O...."],"cake-slice":["....RR....","....RR....","PPPPPPPPPP","PPPPPPPPPP","WWWWWWWWWW","WWWWWWWWWW","PPPPPPPPPP","WWWWWWWWWW","WWWWWWWWWW"],"cherry":[".....G.....","....G.G....","...G...G...","..G.....G..","..G.....G..",".RR.....RR.","RRRR...RRRR","RWRR...RWRR","RRRR...RRRR",".RR.....RR."],"banana":["..KK.......","..YY.......",".YYY.......",".YYY.......",".YYY.......",".YYY.......",".YYYY......","..YYYY.....","..YYYYYY...","...YYYYYYY.","....YYYYYYY","......YYYYK"],"apple":[".....K....","...GGK....","..GGGK....",".RRRRRRRR.","RRWRRRRRRR","RWWRRRRRRR","RWRRRRRRRR","RRRRRRRRRR","RRRRRRRRRR",".RRRRRRRR.",".RRR..RRR."],"watermelon":["RRRRRRRRRRRRRR","RRKRRRKRRRKRRR","RRRRKRRRKRRRKR",".RRKRRRKRRRKR.",".RRRRRRRRRRRR.",".WWWWWWWWWWWW.","..GGGGGGGGGG..","...GGGGGGGG...",".....GGGG....."],"grapes":["....G....","..GGG....","MMMMMMMMM","MWMMMMWMM","MMMMMMMMM",".MMMMMMM.",".MMWMMMM.","..MMMMM..","..MMMMM..","...MMM...","...MMM...","....M...."],"beer-mug":[".WW.WWWW.WW.","WWWWWWWWWW..","WWWWWWWWWW..",".YYYYYYYYKK.",".YYYYYYYYK.K",".YWWYYYYYK.K",".YYYYYYYYK.K",".YYYYYYYYKK.",".YYYYYYYY...",".YYYYYYYY...",".YYYYYYYY..."],"cocktail":["WWWWWWWWWWW",".WCCCCCCCW.","..WCCCCCW..","...WCGCW...","....WCW....",".....W.....",".....W.....",".....W.....",".....W.....",".....W.....","...WWWWW...","..WWWWWWW.."],"wine-glass":[".WWWWWWW.",".W.....W.",".WRRRRRW.",".WRRRRRW.",".WRRRRRW.","..WRRRW..","...WWW...","....W....","....W....","....W....","....W....","...WWW...","..WWWWW.."],"soda-cup":["......RR..",".....RR...","WWWWWWWWWW","WWWWWWWWWW",".BBBBBBBB.",".BBBBBBBB.",".BBWWBBBB.",".BBBBBBBB.",".BBBBBBBB.","..BBBBBB..","..BBBBBB..","..BBBBBB..","..BBBBBB.."],"popcorn":[".WW.WWWW.WW.","WWWWWWWWWWWW","WYWWYWWYWWYW","RRRRRRRRRRRR","RRWWRRWWRRWW","RRWWRRWWRRWW","RRWWRRWWRRWW","RRWWRRWWRRWW","RRWWRRWWRRWW","RRWWRRWWRRWW","RRWWRRWWRRWW","RRWWRRWWRRWW"],"egg-fried":["....WWWW.....","..WWWWWWWW...",".WWWWWWWWWW..",".WWWYYYWWWWW.","WWWYYYYYWWWWW","WWWYYYYYWWWW.",".WWWYYYWWWWW.","..WWWWWWWWW..","....WWWWW...."],"avocado":["...GGGG...","..GGGGGG..",".GGYYYYGG.",".GYYYYYYG.",".GYYYYYYG.","GGYYYYYYGG","GGYOOOOYGG","GGYOOOOYGG","GGYYOOYYGG",".GYYYYYYG.",".GGYYYYGG.","..GGGGGG.."],"cookie":["...OOOOO...","..OOOOOOO..",".OOKOOOKOO.","OOOOOKOOOOO","OOKOOOOOKOO","OOOOOKOOOOO",".OOKOOOKOO.","..OOOOOOO..","...OOOOO..."],"fries":[".Y...Y...Y.",".Y.Y.Y.Y.Y.",".Y.Y.Y.Y.Y.",".YYYYYYYYY.","RRRRRRRRRRR","RRRRRRRRRRR","RRRRRRRRRRR","RRRRRRRRRRR",".RRRRRRRRR.",".RRRRRRRRR.",".RRRRRRRRR.","..RRRRRRR.."],"sushi":["..OOOKKKOOO..",".OOOOKKKOOOO.","OOOOOKKKOOOOO",".WWWWKKKWWWW.","WWWWWKKKWWWWW","WWWWWKKKWWWWW","WWWWWKKKWWWWW",".WWWWKKKWWWW."]},"nature":{"rainbow":[".......RRRRRR.......",".....RRRRRRRRRR.....","...RRRRYYYYYYRRRR...","..RRRYYYYYYYYYYRRR..","..RRYYYYGGGGYYYYRR..",".RRYYYGGGGGGGGYYYRR.",".RRYYGGGBBBBGGGYYRR.","RRYYYGGBBBBBBGGYYYRR","RRYYGGBBB..BBBGGYYRR","RRYYGGBB....BBGGYYRR"],"lightning-storm":["...KKKKKK...","..KKKKKKKK..",".KKKKKKKKKK.","KKKKKKKKKKKK","KKKKKKKKKKKK",".KKKKKKKKKK.","....YYYYY...","...YYYY.....","..YYYYYYY...","....YYYY....","...YYY......","..YY........","..Y........."],"tornado":["KKKKKKKKKKK",".KKKKKKKKK.","..KKKKKKKK.",".KKKKKKK...","...KKKKKK..","..KKKKK....","...KKKK....","...KKKK....","....KKK....","....KK.....","...KK......","....KK.....",".....K....."],"snowflake":["C....C....C",".C...C...C.","..C..C..C..","...C.C.C...","....CCC....","CCCCCWCCCCC","....CCC....","...C.C.C...","..C..C..C..",".C...C...C.","C....C....C"],"raindrop":["...B...","...B...","..BBB..","..BBB..",".BBBBB.",".BWBBB.","BBWBBBB","BBWBBBB","BBBBBBB",".BBBBB.","..BBB.."],"leaf":[".........GG.",".......GGGG.",".....GGGGGG.","....GGGG.GG.","...GGGG.GGG.","..GGGG.GGG..","..GGG.GGGG..",".GGG.GGGG...",".GG.GGG.....",".G.GGG......",".GGGG.......","GG.........."],"tree":["....GGGG....","..GGGGGGGG..",".GGGGGGGGGG.",".GGGGGGGGGG.","GGGGGGGGGGGG","GGGGGGGGGGGG",".GGGGGGGGGG.","..GGGGGGGG..","....GGGG....",".....OO.....",".....OO.....",".....OO.....","....OOOO...."],"cactus":["....PP....","...GGGG...","...GGGG...","GG.GGGG.GG","GG.GGGG.GG","GG.GGGG.GG","GGGGGGGGGG","...GGGG...","...GGGG...","...GGGG...","...GGGG...","...GGGG..."],"mountain":[".....WW.........","....WWWW........","...KWWWWK.......","...KKKKKK...WW..","..KKKKKKK..WWWW.","..KKKKKKKK.KWWK.",".KKKKKKKKK.KKKK.",".KKKKKKKKKKKKKK.","KKKKKKKKKKKKKKK.","KKKKKKKKKKKKKKKK"],"volcano":["..Y..R.R..Y...",".....RRR......","....RRRRR.....","....KRRRK.....","...KKRRRKK....","...KKKRKKK....","..KKKKRKKKK...","..KKKKRKKKK...",".KKKKKRKKKKK..",".KKKKKKKKKKK..","KKKKKKKKKKKKK.","KKKKKKKKKKKKKK"],"saturn":[".....YYYYYY.....","....YYYYYYYY....","...YOOOOOOOOY...","CC.YYYYYYYYYY.CC",".CCYYYYYYYYYYCC.","..CCCCCCCCCCCC..","...YOOOOOOOOY...","....YYYYYYYY....",".....YYYYYY....."],"comet":["......CC............","....CCCCCCCCC.......","..WWWCCCCCCCCCCC....",".WWWWWCCCCCCCCCCCC..",".WWWWWCCCCCCCCCCCCCC",".WWWWWCCCCCCCCCCC...","..WWWCCCCCCCCC......","....CCCCCCC.........","......CC............"],"telescope":["............Y..","...........YYY.","........BBBBBY.",".......BBBBB...","......BBBB.....",".....BBBB......","....BBBB.......","...BBB.........",".....KKK.......","....KKKKK......","...K..K..K.....","..K...K...K....",".K....K....K..."],"astronaut-helmet":["...WWWWWW...","..WWWWWWWW..",".WWWWWWWWWW.",".WWCCCCCCWW.","WWCCWCCCCCWW","WWCCCCCCCCWW","WWCCCCCCCCWW",".WWCCCCCCWW.",".WWWWWWWWWW.","..WWWWWWWW..",".KKKKKKKKKK.",".KKKKKKKKKK."],"crescent-stars":[".....YYYY...W..","...YYYYYY..WWW.","..YYYYY.....W..",".YYYY..........",".YYY...........","YYYY.........W.","YYYY...........","YYYY.....W.....",".YYY...........",".YYYY..........","..YYYYY.....W..","...YYYYYY......",".....YYYY......"],"sunrise":[".......YY.......",".YY....YY....YY.","..YY........YY..","......OOOO......","....OOOOOOOO....","..OOOOOOOOOOOO..",".OOOOOOOOOOOOOO.","BBBBBBBBBBBBBBBB","BBBBBBBYYBBBBBBB",".BB..BB.BB..BB.."],"wave-sea":["...BBBBB........","..BBBBBBBB......",".BBBWWWWBBB.....",".BBWW..WWBB.....","BBBW....WWB.....","BBB......W......","BBB.............","BBBB..........C.","BBBBB.......CCB.","BBBBBBB..CCBBBBB","BBBBBBBBBBBBBBBB"],"campfire":[".....R......",".....RR.....","....RRR..R..","...RRRR.RR..","...RRRRRRR..","..RROORRRR..","..ROOOOORR..",".RROOYYOOR..",".ROOYYYYOOR.",".ROYYYYYYO..",".KK......KK.","...KKKKKK..."],"four-leaf-clover":[".GG.....GG.","GGGG...GGGG","GGGGG.GGGGG",".GGGGGGGGG.","..GGGGGGG..",".GGGGGGGGG.","GGGGGGGGGGG","GGGG.G.GGGG",".GG..G..GG.",".....G.....",".....G.....","....GG.....","....G......"],"palm-tree":["....GGG.GGG...","..GGGGGGGGGG..",".GGG.GGGG.GGG.",".GG...GG...GG.",".G....GO....G.","......OO......","......OO......",".....OO.......",".....OO.......",".....OO.......","......OO......","......OOO.....","....YYYYYYY..."],"earth":["...BBBBBB...","..GGGBBBBB..",".BGGGGBBGGB.","BBGGGGBBGGGB","BBBGGBBGGGGB","BBBBBBBGGGBB","BBBBBBGGGGBB","BBGBBBBGGBBB","BBGGBBBBBBBB",".BGGGBBBBBB.","..BGGBBBBB..","...BBBBBB..."],"meteor":["............RR","..........RRR.","....R....RRR..",".....R..RRR...","......RRRR....","....OOOOR.....","...OOOOO......","..YYYOO.......",".KKYYYO.......",".KKKKYY.......",".KKKKK........","..KKK........."]},"office":{"laptop":["..KKKKKKKKKK..","..KCCCCCCCCK..","..KCWWCCCCCK..","..KCCCCCCCCK..","..KCCCCCCCCK..","..KCCCCCCCCK..","..KKKKKKKKKK..",".KKKKKKKKKKKK.","KKKKKKKKKKKKKK","KKKKKKKKKKKKKK"],"keyboard-key":[".KKKKKKKKK.","KWWWWWWWWWK","KWWWWWWWWWK","KWW.BBB.WWK","KWWB...BWWK","KWWB...BWWK","KWWBBBBBWWK","KWWB...BWWK","KWWB...BWWK","KWWWWWWWWWK",".KKKKKKKKK."],"mouse-cursor":["W........","WW.......","WWW......","WWWW.....","WWWWW....","WWWWWW...","WWWWWWW..","WWWWWWWW.","WWWWW....","WW.WW....","W...WW...","....WW..."],"floppy-disk":["BBBBBBBBBBB.","BBBKKWKKBBB.","BBBKKWKKBBBB","BBBKKWKKBBBB","BBBKKKKKBBBB","BBBBBBBBBBBB","BWWWWWWWWWWB","BWWWWWWWWWWB","BWWWWWWWWWWB","BWWWWWWWWWWB","BWWWWWWWWWWB","BBBBBBBBBBBB"],"cd":["...CCCCCC...","..CCCCCCCC..",".CCWWCCCCCC.","CCWWCCCCCCCC","CCCCCWWCCCCC","CCCCW..WCCCC","CCCCW..WCCCC","CCCCCWWCCCCC","CCCCCCCCCCCC",".CCCCCCCCCC.","..CCCCCCCC..","...CCCCCC..."],"battery-low":["WWWWWWWWWWWWWWWW..","W..............W..","W.RRR..........W..","W.RRR..........WWW","W.RRR..........WWW","W.RRR..........WWW","W.RRR..........WWW","W.RRR..........W..","W..............W..","WWWWWWWWWWWWWWWW.."],"battery-full":["WWWWWWWWWWWWWWWW..","W..............W..","W.GGGGGGGGGGGG.W..","W.GGGGGGGGGGGG.WWW","W.GGGGGGGGGGGG.WWW","W.GGGGGGGGGGGG.WWW","W.GGGGGGGGGGGG.WWW","W.GGGGGGGGGGGG.W..","W..............W..","WWWWWWWWWWWWWWWW.."],"wifi-bars":["...BBBBBBB...",".BB.......BB.",".............","....BBBBB....","..BB.....BB..",".............",".....BBB.....","....B...B....",".............",".....BBB.....",".....BBB....."],"speaker":[".......W......","......WW....C.",".....WWW.C..C.","WWWWWWWW..C.C.","WWWWWWWW..C.C.","WWWWWWWW..C.C.","WWWWWWWW..C.C.","WWWWWWWW..C.C.",".....WWW.C..C.","......WW....C.",".......W......"],"mute":[".......W......","......WW......",".....WWW......","WWWWWWWW.R...R","WWWWWWWW..R.R.","WWWWWWWW...R..","WWWWWWWW..R.R.","WWWWWWWW.R...R",".....WWW......","......WW......",".......W......"],"mic":["...WWW...","..WWWWW..","..WWWWW..","..WWWWW..","..WWWWW..","..WWWWW..","...WWW...",".K.....K.",".KK...KK.","..KKKKK..","....K....","....K....","..KKKKK.."],"video-cam":[".BBBBBBBB......","BBBBBBBBB......","BBWWBBBBB....W.","BWWWWBBBB...WW.","BWWWWBBBB..WWW.","BWWWWBBBB..WWW.","BBWWBBBBB...WW.","BBBBBBBBB....W.",".BBBBBBBB......"],"calendar":["..W...W...W..","RRRRRRRRRRRRR","RRRRRRRRRRRRR","WWWWWWWWWWWWW","W...........W","W.W.W.W.W.W.W","W...........W","W.W.W.W.W.W.W","W...........W","W.W.W.R.W.W.W","W...........W","WWWWWWWWWWWWW"],"clipboard":["....KKKK....",".OOOKKKKOOO.",".OOOOOOOOOO.",".OWWWWWWWWO.",".OWWWWWWWWO.",".OWKKKKKWWO.",".OWWWWWWWWO.",".OWKKKKKWWO.",".OWWWWWWWWO.",".OWKKKWWWWO.",".OWWWWWWWWO.",".OOOOOOOOOO."],"pencil":[".........PPP","........PPP.",".......WWW..","......YYY...",".....YYY....","....YYY.....","...YYY......","..YYY.......",".YYY........","KK..........","K..........."],"scissors":["KK.........KK",".KK.......KK.","..KK.....KK..","...KK...KK...","....KK.KK....",".....KKK.....",".....KKK.....","....KK.KK....","...RR...RR...","..R..R.R..R..","..R..R.R..R..","...RR...RR..."],"paperclip":["..BBB..",".B...B.",".B...B.",".B...B.",".B.B.B.",".B.B.B.",".B.B.B.",".B.B.B.",".B.B.B.","..B.B..","...B..."],"trash":["....KKKK....","KKKKKKKKKKKK",".KKKKKKKKKK.",".K..K..K..K.",".K..K..K..K.",".K..K..K..K.",".K..K..K..K.",".K..K..K..K.",".K..K..K..K.","..KKKKKKKK.."],"hourglass":["WWWWWWWWWWW",".W.......W.",".W.YYYYY.W.","..W.YYY.W..","...W.Y.W...","....WYW....","....WYW....","...W.Y.W...","..W..Y..W..",".W..YYY..W.",".W.YYYYY.W.","WWWWWWWWWWW"],"stopwatch":["....WWWW....",".....WW.....","...WWWWWW...","..WW....WW..",".W...R....W.",".W...R....W.",".W...RR...W.",".W........W.","..WW....WW..","...WWWWWW..."],"gear":[".....KKK.....",".....KKK.....",".KK.KKKKK.KK.",".KKKKKKKKKKK.","..KKKKKKKKK..","KKKKK...KKKKK","KKKK.....KKKK","KKKKK...KKKKK","..KKKKKKKKK..",".KKKKKKKKKKK.",".KK.KKKKK.KK.",".....KKK.....",".....KKK....."],"warning-triangle":["......Y......",".....YYY.....",".....Y.Y.....","....YY.YY....","....YY.YY....","...YYY.YYY...","...YYY.YYY...","..YYYYYYYYY..","..YYYY.YYYY..",".YYYYY.YYYYY.","YYYYYYYYYYYYY","YYYYYYYYYYYYY"]},"retro":{"space-invader-crab":["....GG..........GG....","....GG..........GG....","......GG......GG......","......GG......GG......","....GGGGGGGGGGGGGG....","....GGGGGGGGGGGGGG....","..GGGG..GGGGGG..GGGG..","..GGGG..GGGGGG..GGGG..","GGGGGGGGGGGGGGGGGGGGGG","GGGGGGGGGGGGGGGGGGGGGG","GG..GGGGGGGGGGGGGG..GG","GG..GGGGGGGGGGGGGG..GG","GG..GG..........GG..GG","GG..GG..........GG..GG","......GGGG..GGGG......","......GGGG..GGGG......"],"space-invader-squid":["......CCCC......","......CCCC......","....CCCCCCCC....","....CCCCCCCC....","..CCCCCCCCCCCC..","..CCCCCCCCCCCC..","CCCC..CCCC..CCCC","CCCC..CCCC..CCCC","CCCCCCCCCCCCCCCC","CCCCCCCCCCCCCCCC","..CC..CCCC..CC..","..CC..CCCC..CC..","CC............CC","CC............CC","..CC........CC..","..CC........CC.."],"galaga-ship":["......W......","......W......",".....WWW.....",".....WRW.....",".....WRW.....","..B..WWW..B..","..B.WWWWW.B..","..BWWWWWWWB..",".WWWWWRWWWWW.","WWWWWRRRWWWWW","WWW.WWWWW.WWW","WW...WWW...WW","W.....W.....W"],"asteroid":["...WWWW.WW...","..W....W..W..",".W.........W.","W...........W","W...........W",".W..........W","W...........W","W...........W",".W.........W.",".W........W..","..W......W...","...WWWWWW...."],"joystick":[".....RRRR.....","....RRRRRR....","....RRRRRR....",".....RRRR.....","......KK......","......KK......","......KK......","......KK......","......KK..YY..",".KKKKKKKKKKKK.","KKKKKKKKKKKKKK","KKKKKKKKKKKKKK"],"arcade-cabinet":["..MMMMMMMMMM..",".MMMMMMMMMMMM.",".MYYYYYYYYYYM.",".MYYYYYYYYYYM.",".MMMMMMMMMMMM.",".MMCCCCCCCCMM.",".MMCCCCCCCCMM.",".MMCCCCCCCCMM.",".MMMMMMMMMMMM.","MMMMMMMMMMMMMM","MMRRMMMRRMMMMM","MMMMMMMMMMMMMM",".MMMMMMMMMMMM.",".MMM......MMM."],"tetris-l":["OOOO.....","OOOO.....","OOOO.....","OOOO.....",".........","OOOO.....","OOOO.....","OOOO.....","OOOO.....",".........","OOOO.OOOO","OOOO.OOOO","OOOO.OOOO","OOOO.OOOO"],"tetris-t":["MMMM.MMMM.MMMM","MMMM.MMMM.MMMM","MMMM.MMMM.MMMM","MMMM.MMMM.MMMM","..............",".....MMMM.....",".....MMMM.....",".....MMMM.....",".....MMMM....."],"tetris-s":[".....GGGG.GGGG",".....GGGG.GGGG",".....GGGG.GGGG",".....GGGG.GGGG","..............","GGGG.GGGG.....","GGGG.GGGG.....","GGGG.GGGG.....","GGGG.GGGG....."],"game-heart-container":["..RRR...RRR..",".RRRRR.RRRRR.","RRRRRRRRRRRRR","RRWRRRRRRRRRR","RRWRRRRRRRRRR","RRRRRRRRRRRRR",".RRRRRRRRRRR.","..RRRRRRRRR..","...RRRRRRR...","....RRRRR....",".....RRR.....","......R......"],"sword":["....W....","...WWW...","...WWW...","...WWW...","...WWW...","...WWW...","...WWW...","...WWW...",".YYYYYYY.","...OOO...","...OOO...","...OOO...","...YYY..."],"shield":["WWWWWWWWWWW","WBBBBBBBBBW","WBBBBYBBBBW","WBBBBYBBBBW","WBYYYYYYYBW","WBBBBYBBBBW","WBBBBYBBBBW","WBBBBYBBBBW",".WBBBYBBBW.",".WBBBBBBBW.","..WBBBBBW..","...WBBBW...","....WBW....",".....W....."],"potion":["....OO....","....OO....","...WWWW...","...W..W...","..W....W..",".W......W.",".WMMMMMMW.",".WMMMMMMW.",".WMWMMMMW.",".WMMMMMMW.","..WMMMMW..","...WWWW..."],"treasure-chest":["..OOOOOOOOO..",".OOOOOOOOOOO.","OOOOOOOOOOOOO","OOOOOOOOOOOOO","YYYYYYYYYYYYY","OOOOOYYYOOOOO","OOOOOY.YOOOOO","OOOOOYYYOOOOO","OOOOOOOOOOOOO","OOOOOOOOOOOOO","OOOOOOOOOOOOO"],"crown-royal":["Y.....Y.....Y","Y....YYY....Y","YY...YYY...YY","YYY..YYY..YYY","YYYY.YYY.YYYY","YYYYYYYYYYYYY","YYYYYYYYYYYYY","YRYYYYBYYYYRY","YYYYYYYYYYYYY","YYYYYYYYYYYYY"],"dice":[".WWWWWWWWWW.","WWWWWWWWWWWW","WW..WWWW..WW","WW..WWWW..WW","WWWWWWWWWWWW","WWWWW..WWWWW","WWWWW..WWWWW","WWWWWWWWWWWW","WW..WWWW..WW","WW..WWWW..WW","WWWWWWWWWWWW",".WWWWWWWWWW."],"eight-ball":["....KKKKK....","..KKKKKKKKK..",".KKKKKKKKKKK.",".KKKKWWWKKKK.","KKKKW...WKKKK","KKKWW.W.WWKKK","KKKWW...WWKKK","KKKWW.W.WWKKK","KKKKW...WKKKK",".KKKKWWWKKKK.",".KKKKKKKKKKK.","..KKKKKKKKK..","....KKKKK...."],"trophy":[".YYYYYYYYYYY.","Y.YYYYYYYYY.Y","Y.YYYYYYYYY.Y","Y.YYYYYYYYY.Y",".Y.YYYYYYY.Y.","..Y.YYYYY.Y..","....YYYYY....",".....YYY.....","......Y......","......Y......","....YYYYY....","...YYYYYYY..."],"bomb":["........Y.Y..",".........O...","........Y.Y..",".......OO....","..KKKKKOO....",".KKKKKKK.....","KKWKKKKKK....","KWWKKKKKK....","KKKKKKKKK....","KKKKKKKKK....",".KKKKKKK.....","..KKKKK......"],"key-gold":["..YYYY..",".YY..YY.",".YY..YY.","..YYYY..","...YY...","...YY...","...YY...","...YY...","...YY...","...YYYY.","...YY...","...YYYY."],"coin-star":["....YYYYY....","..YYYYYYYYY..",".YYYYYYYYYYY.",".YYYYYYYYYYY.","YYYYYYWYYYYYY","YYYYYWWWYYYYY","YYYYWWWWWYYYY","YYYYYWWWYYYYY","YYYYYYWYYYYYY",".YYYYYYYYYYY.",".YYYYYYYYYYY.","..YYYYYYYYY..","....YYYYY...."],"boombox":["....KKKKKKKKKKKK....","....K..........K....","KKKKKKKKKKKKKKKKKKKK","K.WWWW.KKKKKK.WWWW.K","KW....WKYYYYKW....WK","KW.WW.WKYYYYKW.WW.WK","KW.WW.WKKKKKKW.WW.WK","KW....WKRRKKKW....WK","K.WWWW.KKKKKK.WWWW.K","KKKKKKKKKKKKKKKKKKKK"]}};
 const ANIM_PACKS_EXTRA = /* 24 packaged animations (creatures + objects) */{"creatures":{"cat-tail-flick":[[".O.....O......",".OP...PO......",".OOOOOOO......",".OGOOOGO......",".OOOPOOO......","..OOOOO.......",".OOOOOOO......",".OOWWWOO......",".OOWWWOO......",".OOWWWOO.OOO..",".OOOOOOOOO....","..OOOOO......."],[".O.....O......",".OP...PO......",".OOOOOOO......",".OGOOOGO......",".OOOPOOO......","..OOOOO....O..",".OOOOOOO...O..",".OOWWWOO..OO..",".OOWWWOO..O...",".OOWWWOOOOO...",".OOOOOOOOO....","..OOOOO......."]],"bird-flap":[["....CC......","....CCC.....",".....CC.....",".....CCBBB..","BB.BBBBBWBYY",".BBBBBBBBB..","..BBBBBBB...","....BBBB....","............","............","............"],["............","............","............","..CCCC.BBB..","BB.BBBBBWBYY",".BBBBBBBBB..","..BBBBBBB...","....BBBB....","............","............","............"],["............","............","............",".......BBB..","BB.BBBBBWBYY",".BBBBBBBBB..","..BBBBBBB...","....BBBB....",".....CC.....","....CCC.....","....CC......"],["............","............","............","..CCCC.BBB..","BB.BBBBBWBYY",".BBBBBBBBB..","..BBBBBBB...","....BBBB....","............","............","............"]],"fish-swim":[[".O......OO......",".OO...OOOOOO....",".OOO.OOOOOOOOO..","..OOOOOOOOOOWOOC",".....OOOOOOOOO..","......OOOOOO....","........OO......"],["........OO......",".O....OOOOOO....",".OOO.OOOOOOOOO.C",".OOOOOOOOOOOWOO.",".OOO.OOOOOOOOO..",".O....OOOOOO....","........OO......"],["........OO......","......OOOOOO...C",".....OOOOOOOOO..","..OOOOOOOOOOWOO.",".OOO.OOOOOOOOO..",".OO...OOOOOO....",".O......OO......"],["........OO......",".O....OOOOOO....",".OOO.OOOOOOOOO..",".OOOOOOOOOOOWOO.",".OOO.OOOOOOOOO..",".O....OOOOOO....","........OO......"]],"frog-blink":[[".GGGG....GGGG.",".GWBG....GBWG.",".GGGG....GGGG.",".GGGGGGGGGGGG.","GGGGGGGGGGGGGG","GGGGGGPPGGGGGG","GGGGGGGGGGGGGG",".GG.GGGGGG.GG.",".GG........GG.","GGG........GGG"],[".GGGG....GGGG.",".GWBG....GBWG.",".GGGG....GGGG.",".GGGGGGGGGGGG.","GGGGGGGGGGGGGG","GGGGGPPPPGGGGG","GGGGGGPPGGGGGG",".GG.GGGGGG.GG.",".GG........GG.","GGG........GGG"],[".GGGG....GGGG.",".GWBG....GBWG.",".GGGG....GGGG.",".GGGGGGGGGGGG.","GGGGGGGGGGGGGG","GGGGGGPPGGGGGG","GGGGGGGGGGGGGG",".GG.GGGGGG.GG.",".GG........GG.","GGG........GGG"],[".GGGG....GGGG.",".GGGG....GGGG.",".GBBG....GBBG.",".GGGGGGGGGGGG.","GGGGGGGGGGGGGG","GGGGGGPPGGGGGG","GGGGGGGGGGGGGG",".GG.GGGGGG.GG.",".GG........GG.","GGG........GGG"]],"butterfly-flap":[["....K....K....",".....K..K.....","MMMM..KK..MMMM","MMMMM.KK.MMMMM","MMPMM.KK.MMPMM","MMMMM.KK.MMMMM",".MMMM.KK.MMMM.","..MMM.KK.MMM..",".MMMM.KK.MMMM.","MMPMM.KK.MMPMM","MMMM..KK..MMMM"],["....K....K....",".....K..K.....","..MM..KK..MM..",".MMMM.KK.MMMM.",".MPMM.KK.MMPM.",".MMMM.KK.MMMM.","..MMM.KK.MMM..","...MM.KK.MM...","..MMM.KK.MMM..",".MMMM.KK.MMMM.","..MM..KK..MM.."],["....K....K....",".....K..K.....",".....MKKM.....",".....MKKM.....",".....MKKM.....",".....MKKM.....",".....MKKM.....",".....MKKM.....",".....MKKM.....","......KK......","......KK......"],["....K....K....",".....K..K.....","..MM..KK..MM..",".MMMM.KK.MMMM.",".MPMM.KK.MMPM.",".MMMM.KK.MMMM.","..MMM.KK.MMM..","...MM.KK.MM...","..MMM.KK.MMM..",".MMMM.KK.MMMM.","..MM..KK..MM.."]],"robot-walk":[[".....Y......",".....K......",".K.KKKKKK...",".K.KCCCCK...",".K.KKKKKK...",".K..KKKK....",".KKKKKKKKKK.","...KKCCKK.K.","...KKKKKK.K.","...KKKKKK...","...KK..KK...","..KKK..KK...",".......KKK.."],[".....Y......",".....K......","...KKKKKK.K.","...KCCCCK.K.","...KKKKKK.K.","....KKKK..K.",".KKKKKKKKKK.",".K.KKCCKK...",".K.KKKKKK...","...KKKKKK...","...KK..KK...","...KK..KKK..","..KKK......."]],"ghost-bob":[["....MMMM....","..MMMMMMMM..",".MMMMMMMMMM.",".MWWMMMMWWM.",".MBWMMMMBWM.",".MMMMMMMMMM.",".MMMMMMMMMM.",".MMMMMMMMMM.",".MM..MM..MM.","............"],["............","....MMMM....","..MMMMMMMM..",".MMMMMMMMMM.",".MWWMMMMWWM.",".MWBMMMMWBM.",".MMMMMMMMMM.",".MMMMMMMMMM.",".MMMMMMMMMM.",".M.MM..MM.M."]],"jellyfish-pulse":[["............","............","..PPPPPPPP..",".PPPPPPPPPP.",".PPPPPPPPPP.",".P.P.PP.P.P.",".C...CC...C.",".C...CC...C.",".C...CC...C.","............","............","............"],["............","...PPPPPP...","..PPPPPPPP..","..PPPPPPPP..","..P.PPPP.P..","..C..CC..C..","..C..CC..C..","..C..CC..C..",".C...CC...C.",".C...CC...C.","............","............"],["....PPPP....","...PPPPPP...","...PPPPPP...","...PPPPPP...","...P.PP.P...","...C.CC.C...","...C.CC.C...","..C..CC..C..","..C..CC..C..","..C..CC..C..","...C.CC.C...","............"],["............","...PPPPPP...","..PPPPPPPP..","..PPPPPPPP..","..P.PPPP.P..","..C..CC..C..","..C..CC..C..","..C..CC..C..",".C...CC...C.",".C...CC...C.","............","............"]],"snake-slither":[["....................","....................","G....GG....GG.......","GG..GGGG..GGGG......",".GGGG..GGGG..GGGGGG.","..GG....GG....GGGWG.","...............GGGG.","...................."],["....................","....................","...GG....GG....GGGG.","..GGGG..GGGG..GGGWGR","GGG..GGGG..GGGGGGGG.","GG....GG....GG......","....................","...................."],["....................","....................",".GG....GG....GG.....","GGGG..GGGG..GGGGGGG.","G..GGGG..GGGG..GGWG.","....GG....GG...GGGG.","....................","...................."]],"owl-blink":[[".OO......OO.",".OOOOOOOOOO.","OWWWWOOWWWWO","OWBBWOOWBBWO","OWWWWOOWWWWO","OOOOOYYOOOOO",".OOOOYYOOOO.",".OOOOOOOOOO.",".OOOOOOOOOO.","..OOOOOOOO..","..OOOOOOOO..","...YY..YY..."],[".OO......OO.",".OOOOOOOOOO.","OOOOOOOOOOOO","OWBBWOOWBBWO","OWWWWOOWWWWO","OOOOOYYOOOOO",".OOOOYYOOOO.",".OOOOOOOOOO.",".OOOOOOOOOO.","..OOOOOOOO..","..OOOOOOOO..","...YY..YY..."],[".OO......OO.",".OOOOOOOOOO.","OOOOOOOOOOOO","OBBBBOOBBBBO","OOOOOOOOOOOO","OOOOOYYOOOOO",".OOOOYYOOOO.",".OOOOOOOOOO.",".OOOOOOOOOO.","..OOOOOOOO..","..OOOOOOOO..","...YY..YY..."],[".OO......OO.",".OOOOOOOOOO.","OOOOOOOOOOOO","OWBBWOOWBBWO","OWWWWOOWWWWO","OOOOOYYOOOOO",".OOOOYYOOOO.",".OOOOOOOOOO.",".OOOOOOOOOO.","..OOOOOOOO..","..OOOOOOOO..","...YY..YY..."]],"dancer-groove":[[".W..WW..W...","..W.WW.W....","...PPPP.....","..PPPPPP....","..PPPPPP....","...PPPP.....","...BBBB.....","...BBBB.....","..BB..BB....","..B....B....",".BB....BB...","............"],[".....WW.....",".....WW.....","...PPPPPP...","..PPPPPPPP..","..P.PPPP.P..","..P.PPPP.P..","....PPPP....","....BBBB....","....B..B....","....B..B....","....B..B....","...BB..BB..."],["...W..WW..W.","....W.WW.W..",".....PPPP...","....PPPPPP..","....PPPPPP..",".....PPPP...",".....BBBB...",".....BBBB...","....BB..BB..","....B....B..","...BB....BB.","............"],[".....WW.....",".....WW.....","...PPPPPP...","..PPPPPPPP..","..P.PPPP.P..","..P.PPPP.P..","....PPPP....","....BBBB....","....B..B....","....B..B....","....B..B....","...BB..BB..."]],"penguin-waddle":[["...KKKK.....","..KKKKKK....","..KWKKWK....","..KKOOKK....",".KKKWWKKK...",".KKWWWWKK...","KKWWWWWWKK..","KKWWWWWWKK..","KKWWWWWWKK..",".KWWWWWWK...",".KKKKKKKKOO.",".OO........."],["....KKKK....","...KKKKKK...","...KWKKWK...","...KKOOKK...","..KKKWWKKK..","..KKWWWWKK..",".KKWWWWWWKK.",".KKWWWWWWKK.",".KKWWWWWWKK.","..KWWWWWWK..","..KKKKKKKK..","..OO....OO.."],[".....KKKK...","....KKKKKK..","....KWKKWK..","....KKOOKK..","...KKKWWKKK.","...KKWWWWKK.","..KKWWWWWWKK","..KKWWWWWWKK","..KKWWWWWWKK","...KWWWWWWK.",".OOKKKKKKKK.",".........OO."],["....KKKK....","...KKKKKK...","...KWKKWK...","...KKOOKK...","..KKKWWKKK..","..KKWWWWKK..",".KKWWWWWWKK.",".KKWWWWWWKK.",".KKWWWWWWKK.","..KWWWWWWK..","..KKKKKKKK..","..OO....OO.."]]},"objects":{"coin-spin":[["...OOOOOO...","..OYYYYYYO..",".OYYYOOYYYO.",".OYYYOOYYYO.","OYYYYOOYYYYO","OYYYYOOYYYYO","OYYYYOOYYYYO","OYYYYOOYYYYO",".OYYYOOYYYO.",".OYYYOOYYYO.","..OYYYYYYO..","...OOOOOO..."],["....OOOO....","...OYYYYO...","..OYYOOYYO..","..OYYOOYYO..","..OYYOOYYO..","..OYYOOYYO..","..OYYOOYYO..","..OYYOOYYO..","..OYYOOYYO..","..OYYOOYYO..","...OYYYYO...","....OOOO...."],[".....OO.....","....OYYO....","....OYYO....","....OYYO....","....OYYO....","....OYYO....","....OYYO....","....OYYO....","....OYYO....","....OYYO....","....OYYO....",".....OO....."],["....OOOO....","...OYYYYO...","..OYYYYYYO..","..OYYYYYYO..","..OYYYYYYO..","..OYYYYYYO..","..OYYYYYYO..","..OYYYYYYO..","..OYYYYYYO..","..OYYYYYYO..","...OYYYYO...","....OOOO...."]],"hourglass-flip":[["OOOOOOOOOOO",".CYYYYYYYC.",".CYYYYYYYC.","..CYYYYYC..","...CYYYC...","....CYC....","....C.C....","....C.C....","...C...C...","..C.....C..",".C.......C.",".C.......C.","OOOOOOOOOOO"],["OOOOOOOOOOO",".C.......C.",".C.......C.","..CYYYYYC..","...CYYYC...","....CYC....","....CYC....","....CYC....","...C.Y.C...","..C..Y..C..",".C..YYY..C.",".CYYYYYYYC.","OOOOOOOOOOO"],["OOOOOOOOOOO",".C.......C.",".C.......C.","..C.....C..","...C...C...","....C.C....","....CYC....","....CYC....","...CYYYC...","..CYYYYYC..",".CYYYYYYYC.",".CYYYYYYYC.","OOOOOOOOOOO"],["...........","O.........O","OC.......CO","OCC.....CCO","O.CC.Y.CC.O","O..CCYCC..O","O...CCC...O","O..CC.CC..O","O.CC.Y.CC.O","OCC.....CCO","OC.......CO","O.........O","..........."]],"siren-flash":[[".......W.......","...W...W...W...","....W.....W....","......RRR......",".....RRRRR.....","....RRRRRRR....","....RRRRRRR....","....RRRRRRR....","...KKKKKKKKK...","..KKKKKKKKKKK.."],["...............",".W.....W.....W.","...W.......W...","......BBB......",".....BBBBB.....","....BBBBBBB....","....BBBBBBB....","....BBBBBBB....","...KKKKKKKKK...","..KKKKKKKKKKK.."]],"radar-sweep":[["....GGGGG....","..GG..C..GG..",".G....C....G.",".G....C..R.G.","G.....C.....G","G.....C.....G","G.....W.....G","G...........G","G...........G",".G.........G.",".G.........G.","..GG.....GG..","....GGGGG...."],["....GGGGG....","..GG.....GG..",".G.........G.",".G.......R.G.","G...........G","G...........G","G.....WCCCCCG","G...........G","G...........G",".G.........G.",".G.........G.","..GG.....GG..","....GGGGG...."],["....GGGGG....","..GG.....GG..",".G.........G.",".G.........G.","G...........G","G...........G","G.....W.....G","G.....C.....G","G.....C.....G",".G....C....G.",".G....C....G.","..GG..C..GG..","....GGGGG...."],["....GGGGG....","..GG.....GG..",".G.........G.",".G.........G.","G...........G","G...........G","GCCCCCW.....G","G...........G","G...........G",".G.........G.",".G.........G.","..GG.....GG..","....GGGGG...."]],"candle-flicker":[["...O.....","..OYO....","..OYO....","..OYYYO..","..OYYYO..","...OYO...","....K....","..WWWWW..","..WWWWW..","..WWWWW..","..WWWWW..","..WWWWW..","..WWWWW..","..WWWWW.."],["....O....","...OYO...","...OYO...","..OYYYO..","..OYYYO..","...OYO...","....K....","..WWWWW..","..WWWWW..","..WWWWW..","..WWWWW..","..WWWWW..","..WWWWW..","..WWWWW.."],[".....O...","....OYO..","....OYO..","..OYYYO..","..OYYYO..","...OYO...","....K....","..WWWWW..","..WWWWW..","..WWWWW..","..WWWWW..","..WWWWW..","..WWWWW..","..WWWWW.."],[".........",".........","....O....","...OYO...","..OYYYO..","...OYO...","....K....","..WWWWW..","..WWWWW..","..WWWWW..","..WWWWW..","..WWWWW..","..WWWWW..","..WWWWW.."]],"disco-ball":[["......KK......",".C...WKKW.....","...KWKKWKKW...","..KWKKWKKWKK..","..WKKWKKWKKW..","..KKWKKWKKWK..","..KWKKWKKWKK..","..WKKWKKWKKW..","..KKWKKWKKWK..","...WKKWKKWK...",".....WKKW...C.",".............."],["......KK..C...",".....KKWK.....","...WKKWKKWK...","..WKKWKKWKKW..","..KKWKKWKKWK..","..KWKKWKKWKK..","..WKKWKKWKKW..","..KKWKKWKKWK..","..KWKKWKKWKK..","...KKWKKWKK...",".....KKWK.....","...C.........."],["......KK......",".....KWKK...C.","...KKWKKWKK...","..KKWKKWKKWK..","..KWKKWKKWKK..","..WKKWKKWKKW..","..KKWKKWKKWK..","..KWKKWKKWKK..","..WKKWKKWKKW..","...KWKKWKKW...",".C...KWKK.....",".............."]],"rocket-thrust":[["....RR....","...RRRR...","...WWWW...","...WRRW...","...WWWW...","...WWWW...","...WWWW...","..RWWWWR..",".RRWWWWRR.",".RRWWWWRR.","...OOOO...","..OOYYOO..","...OYYO...","...OYYO...","....YY....","....YY...."],["....RR....","...RRRR...","...WWWW...","...WRRW...","...WWWW...","...WWWW...","...WWWW...","..RWWWWR..",".RRWWWWRR.",".RRWWWWRR.","...OOOO...","...OYYO...","....YY....","..........","..........",".........."]],"phone-ring":[["..............","..............","..RRR....RRR..","..RRRRRRRRRR..","..RR......RR..","....RRRRRR....","...RRRRRRRR...","...RRWWWWRR...","..RRRRRRRRRR..","..RRRRRRRRRR.."],["..RRR....RRR..","..RRRRRRRRRR..","C.RR......RR.C",".C..........C.","..............","....RRRRRR....","...RRRRRRRR...","...RRWWWWRR...","..RRRRRRRRRR..","..RRRRRRRRRR.."]],"coffee-steam":[["...W...W....","...W...W....","....W.W.....","....W.W.....","...W...W....","...W...W....","....W.W.....",".RRRRRRRR...",".RRRRRRRRRR.",".RRRRRRRR.R.",".RRRRRRRR.R.",".RRRRRRRRRR.",".RRRRRRRR...","..RRRRRR...."],["...W...W....","....W.W.....","....W.W.....","...W...W....","...W...W....","....W.W.....","....W.W.....",".RRRRRRRR...",".RRRRRRRRRR.",".RRRRRRRR.R.",".RRRRRRRR.R.",".RRRRRRRRRR.",".RRRRRRRR...","..RRRRRR...."],["....W.W.....","....W.W.....","...W...W....","...W...W....","....W.W.....","....W.W.....","...W...W....",".RRRRRRRR...",".RRRRRRRRRR.",".RRRRRRRR.R.",".RRRRRRRR.R.",".RRRRRRRRRR.",".RRRRRRRR...","..RRRRRR...."],["....W.W.....","...W...W....","...W...W....","....W.W.....","....W.W.....","...W...W....","...W...W....",".RRRRRRRR...",".RRRRRRRRRR.",".RRRRRRRR.R.",".RRRRRRRR.R.",".RRRRRRRRRR.",".RRRRRRRR...","..RRRRRR...."]],"bell-swing":[[".......K.......",".....YYYYY.....","....YYYYYYY....","....YYYYYYY....","....YYYYYYY....","....YYYYYYY....","...YYYYYYYYY...","..YYYYYYYYYYY..","..OOOOOOOOOOO..",".......KK......","..............."],[".......K.......",".....YYYYY.....","....YYYYYYY....",".....YYYYYYY...",".....YYYYYYY..C",".....YYYYYYY...",".....YYYYYYYYY.","....YYYYYYYYYYY","....OOOOOOOOOOO",".....KK......C.","..............."],[".......K.......",".....YYYYY.....","....YYYYYYY....","....YYYYYYY....","....YYYYYYY....","....YYYYYYY....","...YYYYYYYYY...","..YYYYYYYYYYY..","..OOOOOOOOOOO..",".......KK......","..............."],[".......K.......",".....YYYYY.....","....YYYYYYY....","...YYYYYYY.....","C..YYYYYYY.....","...YYYYYYY.....",".YYYYYYYYY.....","YYYYYYYYYYY....","OOOOOOOOOOO....",".C......KK.....","..............."]],"traffic-light-cycle":[["..KKKKKK..",".KKKKKKKK.",".KK....KK.",".KK....KK.",".KKKKKKKK.",".KK....KK.",".KK....KK.",".KKKKKKKK.",".KKGGGGKK.",".KKGGGGKK.",".KKKKKKKK.","....KK....","....KK....","...KKKK..."],["..KKKKKK..",".KKKKKKKK.",".KK....KK.",".KK....KK.",".KKKKKKKK.",".KKYYYYKK.",".KKYYYYKK.",".KKKKKKKK.",".KK....KK.",".KK....KK.",".KKKKKKKK.","....KK....","....KK....","...KKKK..."],["..KKKKKK..",".KKKKKKKK.",".KKRRRRKK.",".KKRRRRKK.",".KKKKKKKK.",".KK....KK.",".KK....KK.",".KKKKKKKK.",".KK....KK.",".KK....KK.",".KKKKKKKK.","....KK....","....KK....","...KKKK..."]],"sparkle-twinkle":[["..............","..............","...........W..","..............","..............",".....W........","....WWW.......",".....W........","..............","..W...........",".WWW..........","..W...........",".............."],["..............","...........W..","..........WWW.","...........W..",".....C........",".....W........","...CWWWC......",".....W........",".....C........","..............","..W...........","..............",".............."],["..............","...........W..","..........WWW.",".....C.....W..",".....W........","....WWW.......","..CWWWWWC.....","....WWW.......",".....W........",".....C........","..W...........","..............",".............."],["..............","..............","...........W..","..............",".....C........",".....W........","...CWWWC......",".....W........",".....C........","..W...........",".WWW..........","..W...........",".............."]]}};
 /* procedural full-bar animation generators — parametric in canvas size */
 function blankFrame(){
@@ -7526,6 +7710,10 @@ document.addEventListener('keydown', e => {
     const t2 = document.activeElement && document.activeElement.tagName;
     if (t2 !== 'INPUT' && t2 !== 'TEXTAREA'){
       if (game.over && (e.key === ' ' || e.key === 'Enter')){ e.preventDefault(); gameStart(game.kind); return; }
+      if (GAME_KEYFN[game.kind]){
+        if (/^Arrow/.test(e.key) || e.key === ' '){ e.preventDefault(); GAME_KEYFN[game.kind](e.key); }
+        return;
+      }
       if (game.kind === 'snake'){
         const dirs = { ArrowUp: [0,-1], ArrowDown: [0,1], ArrowLeft: [-1,0], ArrowRight: [1,0] };
         if (dirs[e.key]){
@@ -7600,18 +7788,20 @@ async function nnApply(mode, minutes, fromSched){
   if (nn) await api('DELETE', '/api/display/draw', { query: { application_name: 'busy_night' }, probe: true }); /* mode change: drop previous night elements */
   const glow = Math.max(1, Math.min(50, Number($('#nnDim').value) || 12));
   if (mode !== 'msg')
-    await api('POST', '/api/display/brightness', { query: { value: mode === 'off' ? '0' : String(glow) }, probe: true });
+    await api('POST', '/api/display/brightness', { query: { value: String(mode === 'off' ? 1 : glow) }, probe: true }); /* never 0 — a stored 0 blanks the panel and outlives night mode */
   const tmo = minutes > 0 ? Math.min(minutes * 60 + 60, 43200) : 43200;
   const ch = Math.max(10, Math.round(glow * 2.2));
   /* on BarMetal the hardware is already dim, so draw at full white and let the panel
      brightness do the work; on stock we fake dimness with a dark colour */
   const dimHex = bmIs ? '#FFFFFFFF'
     : '#' + [ch, ch, Math.min(255, ch + 14)].map(v => v.toString(16).padStart(2, '0').toUpperCase()).join('') + 'FF';
-  const els = [];
-  /* BarMetal turns the panel truly off, so blackout rectangles are pointless there */
-  if (!(bmIs && mode === 'off')) els.push(
+  /* "Display off" is ALWAYS done by drawing black, on every firmware. Blanking the panel
+     through the brightness setting looks the same but survives reboots and hides the
+     device's own menus, which makes the bar look bricked. A black overlay ends the moment
+     night mode does. */
+  const els = [
     { id: 'a1', type: 'rectangle', x: 0, y: 0, width: 72, height: 16, fill: 'solid', fill_colors: ['#000000FF'], border_width: 0, display: 'front', timeout: tmo },
-    { id: 'a2', type: 'rectangle', x: 0, y: 0, width: 80, height: 80, fill: 'solid', fill_colors: ['#000000FF'], border_width: 0, display: 'back', timeout: tmo });
+    { id: 'a2', type: 'rectangle', x: 0, y: 0, width: 80, height: 80, fill: 'solid', fill_colors: ['#000000FF'], border_width: 0, display: 'back', timeout: tmo }];
   if (mode === 'dim')
     els.push({ id: 'c', type: 'text', text: nnClockText(), font: 'bold', color: dimHex, x: 36, y: 8, align: 'center', display: 'front', timeout: tmo });
   if (mode === 'msg' || mode === 'dimmsg'){
@@ -7927,6 +8117,158 @@ setInterval(() => {
   }
 }, 30000);
 
+/* ================= TROUBLESHOOTER ================= */
+let fixAbort = false;
+function fixRow(state, title, detail, action){
+  const d = document.createElement('div');
+  d.className = 'fixRow ' + state;
+  const icon = { pass: '✅', fail: '❌', warn2: '⚠️', run: '⏳', skip: '➖' }[state] || '•';
+  d.innerHTML = '<div class="ic">' + icon + '</div><div class="bd"><div class="ttl">' + title +
+    '</div><div class="ds">' + (detail || '') + '</div></div>';
+  if (action){
+    const b = document.createElement('button');
+    b.className = 'small fixBtn'; b.textContent = action.label;
+    b.onclick = action.fn;
+    d.querySelector('.bd').appendChild(b);
+  }
+  $('#fixList').appendChild(d);
+  return d;
+}
+async function fixRun(){
+  fixAbort = false;
+  const list = $('#fixList'); list.innerHTML = '';
+  $('#fixSummary').textContent = 'running…';
+  let pass = 0, warn = 0, fail = 0;
+  const done = (row, state, detail, action) => {
+    row.className = 'fixRow ' + state;
+    row.querySelector('.ic').textContent = { pass: '✅', fail: '❌', warn2: '⚠️' }[state];
+    if (detail) row.querySelector('.ds').innerHTML = detail;
+    if (action){
+      const b = document.createElement('button');
+      b.className = 'small fixBtn'; b.textContent = action.label; b.onclick = action.fn;
+      row.querySelector('.bd').appendChild(b);
+    }
+    if (state === 'pass') pass++; else if (state === 'warn2') warn++; else fail++;
+  };
+
+  /* 1. address */
+  let row = fixRow('run', '1. Device address', 'checking ' + baseUrl() + '…');
+  const addr = baseUrl();
+  if (!/^https?:\/\/.+/.test(addr)){
+    done(row, 'fail', 'The device field is empty or malformed. Type your bar\'s address in the top bar — <span class="mono">10.0.4.20</span> over USB, or its Wi-Fi IP.');
+    $('#fixSummary').textContent = 'stopped — fix the address first'; return;
+  }
+
+  /* 2. reachable */
+  const t0 = performance.now();
+  const ver = await api('GET', '/api/version', { probe: true, timeout: 6000 });
+  const ms = Math.round(performance.now() - t0);
+  if (!ver.ok){
+    done(row, 'fail', 'No answer from <span class="mono">' + addr + '</span>.<br>' +
+      '• Is the bar powered on? Hold <b>BACK ~5 s</b> to switch it on.<br>' +
+      '• Over USB: is the cable a <b>data</b> cable, plugged into this computer? The bar shows up as a network device.<br>' +
+      '• Over Wi-Fi: is the bar on the same network as this computer, and does its IP still match?<br>' +
+      '• If the screen shows “System error”, hold <b>OK ~15 s</b> to power off, then <b>BACK ~5 s</b> to power on.');
+    $('#fixSummary').textContent = 'stopped — the device is not reachable';
+    return;
+  }
+  done(row, 'pass', 'Reachable at <span class="mono">' + addr + '</span> — API ' + (ver.data.api_semver || '?') + ', answered in ' + ms + ' ms');
+
+  /* 3. auth */
+  row = fixRow('run', '2. API access', 'checking whether a key is required…');
+  const st = await api('GET', '/api/status', { probe: true });
+  if (st.status === 401 || st.status === 403)
+    done(row, 'fail', 'The bar is in “key” access mode and this page has no valid key. Put the key in the <b>API key</b> box in the top bar (Settings → API access on the device shows it).');
+  else if (!st.ok) done(row, 'warn2', 'Status endpoint answered ' + st.status + ' — unusual, but not fatal.');
+  else done(row, 'pass', 'No key needed (or the key you have works).');
+
+  /* 4. power */
+  const d = st.ok ? st.data : null;
+  row = fixRow('run', '3. Power', 'reading battery…');
+  if (d && d.power){
+    const p = d.power;
+    if (p.battery_charge < 15 && p.state === 'discharging')
+      done(row, 'warn2', 'Battery is ' + p.battery_charge + '% and discharging — plug it in. Firmware updates refuse to run on a low battery.');
+    else done(row, 'pass', p.battery_charge + '% · ' + p.state);
+  } else done(row, 'warn2', 'No power data returned.');
+
+  /* 5. firmware */
+  row = fixRow('run', '4. Firmware', 'identifying build…');
+  const bm = await bmDetect(true);
+  if (d && d.firmware){
+    const f = d.firmware;
+    done(row, 'pass', 'Version ' + f.version + ' · commit <span class="mono">' + f.commit_hash + '</span> · target ' + f.target +
+      '<br>' + (bm ? '<b style="color:var(--green)">BarMetal</b> — the Wi-Fi wedge fixes and the reboot API are available.'
+                   : 'Stock firmware. <a href="https://github.com/nastea1/barmetal" target="_blank" rel="noopener">BarMetal</a> fixes the Wi-Fi wedge and adds a software reboot.'));
+  } else done(row, 'warn2', 'No firmware data returned.');
+
+  /* 6. can we draw? */
+  row = fixRow('run', '5. Display control', 'trying a test draw…');
+  const probe = await api('POST', '/api/display/draw', { json: { application_name: 'busy_probe', priority: 55,
+    elements: [{ id: 'p', type: 'rectangle', x: 0, y: 0, width: 1, height: 1, fill: 'solid',
+      fill_colors: ['#00000000'], border_width: 0, display: 'front', timeout: 1 }] }, probe: true });
+  if (probe.ok){
+    api('DELETE', '/api/display/draw', { query: { application_name: 'busy_probe' }, probe: true });
+    done(row, 'pass', 'The bar accepts drawing — statuses, animations and meetings will show.');
+  } else if (probe.status === 409){
+    done(row, 'fail', 'Drawing is blocked (HTTP 409). Something on the bar owns the screen: a timer session, a card, or an open menu. ' +
+      'Flip the physical switch back to <b>OFF</b>, close any menu, then press END BUSY.',
+      { label: 'Press END BUSY now', fn: () => endBusyAll() });
+  } else done(row, 'warn2', 'Test draw returned ' + probe.status + ' — ' + errText(probe));
+
+  /* 7. wi-fi */
+  row = fixRow('run', '6. Wi-Fi', 'reading radio state…');
+  const w = await api('GET', '/api/wifi/status', { probe: true });
+  const ws = w.ok ? w.data.state : 'unknown';
+  if (ws === 'connected') done(row, 'pass', 'Connected. Matter pairing and cloud features can work.');
+  else if (ws === 'disconnected') done(row, 'pass', 'Idle and healthy — you can scan and connect from the Wi-Fi section.');
+  else if (ws === 'connecting')
+    done(row, ws === 'connecting' && bm ? 'warn2' : 'fail',
+      'Stuck on “' + ws + '”. On stock firmware this can be the permanent Wi-Fi wedge: scanning and forgetting are both refused from this state and only a power cycle (often not even that) clears it.' +
+      (bm ? '<br>You are on BarMetal, so the watchdog should return it to “disconnected” within ~30 s. You can also restart the radio right now.'
+          : '<br><a href="https://github.com/nastea1/barmetal" target="_blank" rel="noopener">BarMetal</a> fixes this.'),
+      bm ? { label: '⟳ Restart Wi-Fi radio', fn: () => bmReboot('wifi', 'Wi-Fi radio') } : null);
+  else done(row, 'warn2', 'Radio state: ' + ws);
+
+  /* 8. helper */
+  row = fixRow('run', '7. Local helper', 'checking 127.0.0.1:8765…');
+  try {
+    const r = await fetch(HELPER_BASE + '/state', { signal: AbortSignal.timeout(3000) });
+    if (!r.ok) throw new Error('http ' + r.status);
+    await r.json();
+    done(row, 'pass', 'Running — calendars, on-call detection and Claude plan usage will work.');
+  } catch(e){
+    done(row, 'warn2', 'Not running. Only needed for calendar feeds, on-call detection and Claude plan usage.',
+      { label: '⬇ Download helper', fn: () => helperDownload() });
+  }
+
+  /* 9. this page */
+  row = fixRow('run', '8. This page', 'checking browser features…');
+  const notes = [];
+  if (!('DecompressionStream' in window)) notes.push('firmware bundle inspection needs Chrome/Edge');
+  if (!('showSaveFilePicker' in window)) notes.push('in-place self-update needs Chrome/Edge (elsewhere it downloads a copy)');
+  if (location.protocol === 'file:') notes.push('running from a file:// page — normal, and fine');
+  done(row, notes.length ? 'warn2' : 'pass', notes.length ? notes.join('<br>') : 'Everything this app needs is available.');
+
+  $('#fixSummary').innerHTML = '<b>' + pass + ' ok</b> · ' + warn + ' warning' + (warn === 1 ? '' : 's') + ' · <b>' + fail + ' problem' + (fail === 1 ? '' : 's') + '</b>';
+}
+$('#btnFixRun').onclick = fixRun;
+$('#btnFixStop').onclick = () => { fixAbort = true; $('#fixSummary').textContent = 'stopped'; };
+sectionHooks.fixit = { enter(){ if (!$('#fixList').children.length) fixRun(); } };
+
+/* ================= APPEARANCE: THEME + COLOUR-BLIND PALETTES ================= */
+function thApply(){
+  const th = store.get('theme', 'dark'), cb = store.get('cb', '');
+  document.documentElement.setAttribute('data-theme', th);
+  if (cb) document.documentElement.setAttribute('data-cb', cb);
+  else document.documentElement.removeAttribute('data-cb');
+  $('#thTheme').value = th;
+  $('#thCb').value = cb;
+}
+$('#thTheme').onchange = () => { store.set('theme', $('#thTheme').value); thApply(); };
+$('#thCb').onchange = () => { store.set('cb', $('#thCb').value); thApply(); };
+thApply();
+
 /* ---- firmware bundle preflight: read update.json out of a .tgz in the browser
    and sanity-check it against THIS device before uploading anything ---- */
 async function fwReadManifest(file){
@@ -8010,12 +8352,30 @@ async function bmDetect(force){
 }
 /* show/hide everything that only works on BarMetal */
 function bmApply(){
-  $$('.bmOnly').forEach(el => el.style.display = bmIs ? '' : 'none');
+  /* BarMetal-only features stay VISIBLE on stock firmware but are disabled and
+     labelled, so people can see what the firmware adds instead of wondering
+     whether the app is broken. */
+  $$('.bmOnly').forEach(el => {
+    el.style.display = '';
+    el.classList.toggle('bmLocked', !bmIs);
+    el.querySelectorAll('button, input, select').forEach(c => { c.disabled = !bmIs; });
+    let note = el.querySelector('.bmNote');
+    if (!bmIs){
+      if (!note){
+        note = document.createElement('div');
+        note.className = 'bmNote hint';
+        note.innerHTML = '🔒 <b>Needs BarMetal firmware.</b> The stock firmware has no software reboot and cannot dim below 25 %. ' +
+          '<a href="https://github.com/nastea1/barmetal/releases" target="_blank" rel="noopener">Install BarMetal</a> ' +
+          '(then upload the <span class="mono">host-update</span> bundle in Firmware update) to switch these on.';
+        el.appendChild(note);
+      }
+    } else if (note) note.remove();
+  });
   $$('.bmStockOnly').forEach(el => el.style.display = bmIs ? 'none' : '');
 }
 async function bmReboot(target, label){
-  if (!(await confirmAction('Reboot: ' + label, target === 'wifi'
-    ? 'Restart the bar\'s Wi-Fi radio? The main display and everything running on it keep going.'
+  if (!(await confirmAction(target === 'wifi' ? 'Restart Wi-Fi service' : 'Reboot: ' + label, target === 'wifi'
+    ? 'Restart the bar\'s Wi-Fi stack? Takes a few seconds; the display and everything running on it keep going.'
     : 'Reboot the bar (' + label + ')? It will be unreachable for a few seconds.'))) return;
   const r = await api('POST', '/api/system/reboot', { query: { target } });
   if (r.ok) toast(label + ' rebooting…', 'ok');
@@ -8023,7 +8383,7 @@ async function bmReboot(target, label){
 }
 
 /* ================= UPDATE CHECK + SELF-UPDATE ================= */
-const APP_VERSION = '1.16';
+const APP_VERSION = '1.18'; /* keep in step with the .ver badge in the top bar */
 function cmpVer(a, b){
   const pa = String(a).split('.'), pb = String(b).split('.');
   for (let i = 0; i < 3; i++){ const d = (Number(pa[i]) || 0) - (Number(pb[i]) || 0); if (d) return d; }
@@ -8034,6 +8394,7 @@ async function updateCheck(force){
     if (!force && Date.now() - store.get('updCheckAt', 0) < 20*3600000){
       const l = store.get('updLatest', '');
       if (l && cmpVer(l, APP_VERSION) > 0) updateOffer(l);
+      else { store.set('updLatest', ''); $('#updChip').style.display = 'none'; }
       return;
     }
     store.set('updCheckAt', Date.now());
@@ -8042,6 +8403,7 @@ async function updateCheck(force){
     const latest = String((await r.json()).tag_name || '').replace(/^v/, '');
     store.set('updLatest', latest);
     if (latest && cmpVer(latest, APP_VERSION) > 0) updateOffer(latest);
+    else $('#updChip').style.display = 'none'; /* current, or ahead of the published build */
   } catch(e){ /* offline is fine — try again another day */ }
 }
 function updateOffer(latest){
@@ -8444,13 +8806,814 @@ function pongTick(){
     ctx.textBaseline = 'alphabetic';
   });
 }
+
+
+/* ================= RETRO GAMES (authored for the 72x16 bar) ================= */
+/* ---- breakout ---- */
+function breakoutNew(){
+  var bricks = [], i;
+  for (i = 0; i < 24; i++) bricks.push(1);
+  return { kind: 'breakout', py: 6, bx: 1, by: 8, vx: 1, vy: 1,
+    bricks: bricks, lives: 3, score: 0, level: 1, speed: 2,
+    ready: true, wait: 0, over: false };
+}
+function breakoutTick(){
+  var g = game;
+  if (!g || g.over) return;
+  var COL = ['#34C759FF', '#FFD60AFF', '#FF9F0AFF'];
+  var COLD = ['#248A3DFF', '#B58900FF', '#C05600FF'];
+  var i, c, r, s, nx, ny, hi, x0, left = 0, lost = false, els = [];
+  /* bricks: 3 columns of 8, each 2 wide x 2 tall, right side of the field */
+  var hitBrick = function(x, y){
+    var cc = -1;
+    if (x === 56 || x === 57) cc = 0;
+    else if (x === 59 || x === 60) cc = 1;
+    else if (x === 62 || x === 63) cc = 2;
+    if (cc < 0) return -1;
+    var rr = Math.floor(y / 2);
+    if (rr < 0 || rr > 7) return -1;
+    var ii = cc * 8 + rr;
+    return g.bricks[ii] ? ii : -1;
+  };
+  if (g.ready){
+    /* ball parked on the paddle, auto-serves after ~2s */
+    g.bx = 1; g.by = g.py + 2;
+    g.wait++;
+    if (g.wait > 12){ g.ready = false; g.wait = 0; g.vx = 1; g.vy = g.py > 7 ? -1 : 1; }
+  } else {
+    for (s = 0; s < g.speed; s++){
+      /* horizontal step */
+      nx = g.bx + g.vx;
+      if (nx > 71){ nx = 71; g.vx = -1; }
+      else if (nx < 1){
+        if (g.by >= g.py && g.by <= g.py + 3){
+          nx = 1; g.vx = 1;
+          g.vy = (g.by - g.py) < 2 ? -1 : 1;
+        } else { lost = true; }
+      }
+      if (lost) break;
+      hi = hitBrick(nx, g.by);
+      if (hi >= 0){ g.bricks[hi] = 0; g.score++; g.vx = -g.vx; }
+      else g.bx = nx;
+      /* vertical step */
+      ny = g.by + g.vy;
+      if (ny < 0){ ny = 1; g.vy = 1; }
+      else if (ny > 15){ ny = 14; g.vy = -1; }
+      hi = hitBrick(g.bx, ny);
+      if (hi >= 0){ g.bricks[hi] = 0; g.score++; g.vy = -g.vy; }
+      else g.by = ny;
+    }
+  }
+  if (lost){
+    g.lives--;
+    if (g.lives <= 0){
+      g.over = true;
+      gameOverScreen('GAME OVER ' + g.score);
+      if (typeof $ === 'function') $('#gameScore').textContent = 'game over - ' + g.score + ' (space restarts)';
+      return;
+    }
+    g.ready = true; g.wait = 0; g.vx = 1; g.vy = 1; g.bx = 1; g.by = g.py + 2;
+  }
+  for (i = 0; i < 24; i++) if (g.bricks[i]) left++;
+  if (left === 0){
+    /* wall cleared - bonus, rebuild it, ball gets faster */
+    g.level++; g.score += 5;
+    if (g.speed < 3) g.speed++;
+    for (i = 0; i < 24; i++) g.bricks[i] = 1;
+    g.ready = true; g.wait = 0; g.vx = 1; g.vy = 1; g.bx = 1; g.by = g.py + 2;
+  }
+  if (typeof $ === 'function') $('#gameScore').textContent = g.score + ' - lives ' + g.lives + ' - wall ' + g.level;
+  els.push({ id: 'zs', type: 'text', text: String(g.score), font: 'tiny', color: '#9A9DA6FF', x: 71, y: 0, align: 'top_right', display: 'front', timeout: 4 });
+  els.push(rect('bp', 0, g.py, 1, 4, '#0A84FFFF'));
+  for (c = 0; c < 3; c++){
+    x0 = 56 + c * 3;
+    for (r = 0; r < 8; r++){
+      i = c * 8 + r;
+      if (g.bricks[i]) els.push(rect('bk' + i, x0, r * 2, 2, 2, r % 2 ? COLD[c] : COL[c]));
+    }
+  }
+  for (i = 0; i < g.lives; i++) els.push(rect('bv' + i, 2 + i * 2, 15, 1, 1, '#5A5D66FF'));
+  els.push(rect('bl', g.bx, g.by, 1, 1, g.ready ? '#FFD60AFF' : '#FFFFFFFF'));
+  gamePush(els.slice(0, 55));
+  gameLocal(function(ctx){
+    var cc, rr, ii, xx;
+    for (cc = 0; cc < 3; cc++){
+      xx = 56 + cc * 3;
+      for (rr = 0; rr < 8; rr++){
+        ii = cc * 8 + rr;
+        if (g.bricks[ii]){ ctx.fillStyle = rr % 2 ? COLD[cc] : COL[cc]; ctx.fillRect(xx, rr * 2, 2, 2); }
+      }
+    }
+    ctx.fillStyle = '#5A5D66FF';
+    for (ii = 0; ii < g.lives; ii++) ctx.fillRect(2 + ii * 2, 15, 1, 1);
+    ctx.fillStyle = '#0A84FFFF'; ctx.fillRect(0, g.py, 1, 4);
+    ctx.fillStyle = g.ready ? '#FFD60AFF' : '#FFFFFFFF'; ctx.fillRect(g.bx, g.by, 1, 1);
+    ctx.fillStyle = '#9A9DA6FF'; ctx.font = '6px monospace'; ctx.textBaseline = 'top'; ctx.textAlign = 'right';
+    ctx.fillText(g.score, 72, 0);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  });
+}
+function breakout_key(k){
+  var g = game, n, p;
+  if (!g) return;
+  if (g.over){
+    if (k === ' '){
+      n = breakoutNew();
+      for (p in n){ if (n.hasOwnProperty(p)) g[p] = n[p]; }
+    }
+    return;
+  }
+  if (k === 'ArrowUp'){ g.py = Math.max(0, g.py - 1); if (g.ready) g.by = g.py + 2; return; }
+  if (k === 'ArrowDown'){ g.py = Math.min(12, g.py + 1); if (g.ready) g.by = g.py + 2; return; }
+  if (k === ' ' || k === 'ArrowLeft' || k === 'ArrowRight'){
+    if (g.ready){
+      g.ready = false; g.wait = 0; g.bx = 1; g.by = g.py + 2; g.vx = 1;
+      g.vy = k === 'ArrowLeft' ? -1 : (k === 'ArrowRight' ? 1 : (g.py > 7 ? -1 : 1));
+    }
+  }
+}
+
+/* ---- frogger ---- */
+function froggerNew(){
+  return {
+    kind: 'frogger',
+    lanes: [
+      { x: 8,  n: 2, h: 3, spd:  0.45, off: 0.0, color: '#FF3B30FF' },
+      { x: 24, n: 2, h: 4, spd: -0.62, off: 5.0, color: '#FF9F0AFF' },
+      { x: 40, n: 2, h: 3, spd:  0.80, off: 2.0, color: '#0A84FFFF' },
+      { x: 56, n: 3, h: 2, spd: -0.90, off: 3.5, color: '#BF5AF2FF' }
+    ],
+    col: 0,
+    fy: 7,
+    lives: 3,
+    hop: false,
+    flash: 0,
+    speed: 1,
+    score: 0,
+    over: false,
+    paused: false
+  };
+}
+
+function froggerTick(){
+  var g = game;
+  if (!g || g.over) return;
+
+  var H = 16, GOAL = 8, FH = 2, FW = 3, MAXOPS = 36;
+  var i, j, y, per, ln, top, rem, a0, a1, b0, b1, hit, sc;
+  var ops = [], els = [], fx, fy, body, head;
+
+  if (!g.paused){
+    /* the frog was drawn on the far kerb last frame — bank it and speed traffic up */
+    if (g.col >= GOAL){
+      g.score++;
+      g.speed = Math.min(2.2, 1 + g.score * 0.10);
+      g.col = 0;
+      g.fy = 7;
+    }
+    for (i = 0; i < g.lanes.length; i++){
+      ln = g.lanes[i];
+      ln.off = ln.off + ln.spd * g.speed;
+      while (ln.off < 0) ln.off = ln.off + H;
+      while (ln.off >= H) ln.off = ln.off - H;
+    }
+    if (g.flash > 0) g.flash--;
+  }
+
+  /* collision — only odd columns sit inside a traffic lane */
+  if (!g.paused && (g.col % 2) === 1){
+    ln = g.lanes[(g.col - 1) / 2];
+    per = H / ln.n;
+    a0 = g.fy; a1 = g.fy + FH;
+    for (j = 0; j < ln.n; j++){
+      y = ln.off + j * per;
+      while (y >= H) y = y - H;
+      y = Math.floor(y);
+      b0 = y; b1 = y + ln.h;
+      hit = (a0 < b1 && b0 < a1) || (a0 < b1 - H && b0 - H < a1);
+      if (hit){
+        g.lives--;
+        g.col = 0;
+        g.fy = 7;
+        g.flash = 3;
+        if (g.lives <= 0){
+          g.over = true;
+          gameOverScreen('SPLAT ' + g.score);
+          if (typeof $ === 'function'){ sc = $('#gameScore'); if (sc) sc.textContent = 'game over — ' + g.score + ' (space restarts)'; }
+          return;
+        }
+        break;
+      }
+    }
+  }
+
+  /* ---- build the frame as plain ops so bar + preview stay identical ---- */
+  ops.push([0, 0, 72, 16, '#000000FF']);          /* clear */
+  ops.push([0, 0, 8, 16, '#141A20FF']);           /* start kerb */
+  ops.push([64, 0, 8, 16, '#0A2A12FF']);          /* goal kerb */
+  ops.push([16, 0, 8, 16, '#141A20FF']);          /* safe islands between the lanes */
+  ops.push([32, 0, 8, 16, '#141A20FF']);
+  ops.push([48, 0, 8, 16, '#141A20FF']);
+  for (i = 0; i < g.lanes.length; i++){
+    ops.push([g.lanes[i].x, 0, 8, 16, '#0D0D14FF']);
+  }
+  for (i = 0; i < g.lanes.length; i++){
+    ln = g.lanes[i];
+    per = H / ln.n;
+    for (j = 0; j < ln.n; j++){
+      y = ln.off + j * per;
+      while (y >= H) y = y - H;
+      y = Math.floor(y);
+      top = Math.min(ln.h, H - y);
+      ops.push([ln.x, y, 8, top, ln.color]);
+      rem = ln.h - top;
+      if (rem > 0) ops.push([ln.x, 0, 8, rem, ln.color]);   /* wrapped tail */
+    }
+  }
+  fx = 3 + 8 * g.col;
+  fy = g.fy;
+  body = g.flash > 0 ? '#FF453AFF' : '#34C759FF';
+  head = g.flash > 0 ? '#FFFFFFFF' : '#7DFF9BFF';
+  ops.push([fx, fy, FW, FH, body]);
+  ops.push([fx, fy, FW, 1, head]);
+  for (i = 0; i < g.lives && i < 3; i++) ops.push([0, i * 2, 1, 1, '#34C759FF']);
+
+  while (ops.length < MAXOPS) ops.push([71, 15, 1, 1, '#0A2A12FF']);
+  ops = ops.slice(0, MAXOPS);
+
+  for (i = 0; i < ops.length; i++){
+    els.push(rect('e' + i, ops[i][0], ops[i][1], ops[i][2], ops[i][3], ops[i][4]));
+  }
+  els.push({ id: 'zs', type: 'text', text: String(g.score), font: 'tiny', color: '#9A9DA6FF',
+    x: 71, y: 0, align: 'top_right', display: 'front', timeout: 4 });
+
+  if (typeof $ === 'function'){
+    sc = $('#gameScore');
+    if (sc) sc.textContent = g.score + ' (' + g.lives + ' lives)' + (g.paused ? ' — paused' : '');
+  }
+
+  g.hop = false;   /* one hop per frame — stops key-mashing from skipping collision checks */
+  gamePush(els.slice(0, 55));
+  gameLocal(function(ctx){
+    var q;
+    for (q = 0; q < ops.length; q++){
+      ctx.fillStyle = ops[q][4].substring(0, 7);
+      ctx.fillRect(Math.round(ops[q][0]), Math.round(ops[q][1]),
+        Math.max(1, Math.round(ops[q][2])), Math.max(1, Math.round(ops[q][3])));
+    }
+    ctx.fillStyle = '#9a9da6';
+    ctx.font = '6px monospace';
+    ctx.textBaseline = 'top';
+    ctx.textAlign = 'right';
+    ctx.fillText(g.score, 72, 0);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+  });
+}
+
+function frogger_key(k){
+  var g = game;
+  if (!g) return;
+  if (k === ' '){
+    if (g.over) game = froggerNew();
+    else g.paused = !g.paused;
+    return;
+  }
+  if (g.over || g.paused || g.hop) return;
+  if (k === 'ArrowRight'){ if (g.col < 8){ g.col++; g.hop = true; } return; }
+  if (k === 'ArrowLeft'){ if (g.col > 0){ g.col--; g.hop = true; } return; }
+  if (k === 'ArrowUp'){ if (g.fy > 0){ g.fy = Math.max(0, g.fy - 2); g.hop = true; } return; }
+  if (k === 'ArrowDown'){ if (g.fy < 14){ g.fy = Math.min(14, g.fy + 2); g.hop = true; } return; }
+}
+
+/* ---- invaders ---- */
+function invadersNew(){
+  var aliens = [], i;
+  for (i = 0; i < 24; i++) aliens.push(1);
+  return {
+    kind: 'invaders',
+    cols: 8, rows: 3, sx: 5, sy: 3,   /* 8 columns, 3 rows, 5px/3px spacing */
+    aliens: aliens,                    /* 1 = alive, 0 = shot, row-major */
+    ax: 2, ay: 1, adir: 1,             /* formation origin + march direction */
+    px: 34,                            /* player ship: 3 wide on row 15 */
+    bullets: [], bombs: [],
+    lives: 3, wave: 1, tick: 0, anim: 0,
+    score: 0, over: false
+  };
+}
+function invadersTick(){
+  var g = game;
+  if (!g || g.over) return;
+  var COLS = g.cols, ROWS = g.rows, SX = g.sx, SY = g.sy;
+  var i, k, r, c, b, ax, ay, hit, y0;
+  g.tick++;
+  g.anim = Math.floor(g.tick / 2) % 2;
+
+  /* --- player bullets: 2 cells up, swept hit test against the formation --- */
+  var keep = [];
+  for (i = 0; i < g.bullets.length; i++){
+    b = g.bullets[i];
+    y0 = b[1];
+    b[1] = b[1] - 2;
+    if (b[1] < 0) continue;
+    hit = -1;
+    for (k = 0; k < g.aliens.length; k++){
+      if (!g.aliens[k]) continue;
+      r = Math.floor(k / COLS); c = k % COLS;
+      ax = g.ax + c * SX; ay = g.ay + r * SY;
+      if (b[0] >= ax && b[0] <= ax + 2 && b[1] <= ay + 1 && y0 >= ay){ hit = k; break; }
+    }
+    if (hit >= 0){
+      g.aliens[hit] = 0;
+      g.score += (ROWS - Math.floor(hit / COLS)) * 10; /* top row is worth most */
+    } else keep.push(b);
+  }
+  g.bullets = keep;
+
+  /* --- census: alive count and live column/row extents --- */
+  var alive = 0, minC = 99, maxC = -1, maxR = -1;
+  for (k = 0; k < g.aliens.length; k++){
+    if (!g.aliens[k]) continue;
+    alive++;
+    c = k % COLS; r = Math.floor(k / COLS);
+    if (c < minC) minC = c;
+    if (c > maxC) maxC = c;
+    if (r > maxR) maxR = r;
+  }
+
+  if (alive === 0){
+    /* wave cleared: reset the formation, keep the score, march faster */
+    g.wave++;
+    g.score += 50;
+    for (k = 0; k < g.aliens.length; k++) g.aliens[k] = 1;
+    g.ax = 2; g.ay = 1; g.adir = 1;
+    g.bombs = []; g.bullets = [];
+    alive = g.aliens.length; minC = 0; maxC = COLS - 1; maxR = ROWS - 1;
+  } else {
+    var step = alive > 16 ? 3 : (alive > 8 ? 2 : 1);
+    step = step - (g.wave - 1);
+    if (step < 1) step = 1;
+    if (g.tick % step === 0){
+      var left = g.ax + minC * SX;
+      var right = g.ax + maxC * SX + 2;   /* right edge stops at 58, score owns 59..71 */
+      if (g.adir > 0 && right + 1 > 58){ g.adir = -1; g.ay++; }
+      else if (g.adir < 0 && left - 1 < 0){ g.adir = 1; g.ay++; }
+      else g.ax += g.adir;
+    }
+  }
+
+  /* --- bombs: the lowest alien in a random column drops one --- */
+  if (g.bombs.length < 3 && Math.random() < 0.09 + 0.02 * g.wave){
+    c = Math.floor(Math.random() * COLS);
+    r = -1;
+    for (k = ROWS - 1; k >= 0; k--){ if (g.aliens[k * COLS + c]){ r = k; break; } }
+    if (r >= 0) g.bombs.push([g.ax + c * SX + 1, g.ay + r * SY + 2]);
+  }
+  var kb = [], hurt = false;
+  for (i = 0; i < g.bombs.length; i++){
+    b = g.bombs[i];
+    b[1]++;
+    if (b[1] > 15) continue;
+    if (b[1] >= 14 && b[0] >= g.px && b[0] <= g.px + 2){ hurt = true; continue; }
+    kb.push(b);
+  }
+  g.bombs = kb;
+  if (hurt){ g.lives--; g.bombs = []; g.bullets = []; }
+
+  /* --- aliens landing on the deck ends it outright --- */
+  if (g.ay + maxR * SY + 1 >= 14) g.lives = 0;
+
+  if (g.lives <= 0){
+    g.over = true;
+    gameOverScreen('GAME OVER ' + g.score);
+    var eo = (typeof $ === 'function') ? $('#gameScore') : null;
+    if (eo) eo.textContent = 'game over — ' + g.score + ' (space restarts)';
+    return;
+  }
+  var es = (typeof $ === 'function') ? $('#gameScore') : null;
+  if (es) es.textContent = g.score + ' — wave ' + g.wave;
+
+  /* --- draw: 1 text + 3 lives + 2 ship + <=24 aliens + <=2 shots + <=3 bombs --- */
+  var rowA = ['#FF375FFF', '#FFD60AFF', '#BF5AF2FF'];
+  var rowB = ['#FF8FA6FF', '#FFEE8AFF', '#DCA6F9FF'];
+  var pal = g.anim ? rowB : rowA;
+  var els = [
+    { id: 'zs', type: 'text', text: String(g.score), font: 'tiny', color: '#9A9DA6FF', x: 71, y: 0, align: 'top_right', display: 'front', timeout: 4 }
+  ];
+  for (i = 0; i < g.lives; i++) els.push(rect('lv' + i, i * 2, 0, 1, 1, '#34C759FF'));
+  els.push(rect('pb', g.px, 15, 3, 1, '#34C759FF'));
+  els.push(rect('pc', g.px + 1, 14, 1, 1, '#B0FFB0FF'));
+  for (k = 0; k < g.aliens.length; k++){
+    if (!g.aliens[k]) continue;
+    r = Math.floor(k / COLS); c = k % COLS;
+    els.push(rect('a' + k, g.ax + c * SX, g.ay + r * SY, 3, 2, pal[r % 3]));
+  }
+  for (i = 0; i < g.bullets.length; i++) els.push(rect('sh' + i, g.bullets[i][0], g.bullets[i][1], 1, 2, '#FFFFFFFF'));
+  for (i = 0; i < g.bombs.length; i++) els.push(rect('bm' + i, g.bombs[i][0], g.bombs[i][1], 1, 1, '#FF453AFF'));
+  gamePush(els.slice(0, 55));
+
+  gameLocal(function(ctx){
+    var j, rr, cc;
+    var lc = g.anim ? ['#ff8fa6', '#ffee8a', '#dca6f9'] : ['#ff375f', '#ffd60a', '#bf5af2'];
+    ctx.fillStyle = '#34c759';
+    for (j = 0; j < g.lives; j++) ctx.fillRect(j * 2, 0, 1, 1);
+    ctx.fillRect(g.px, 15, 3, 1);
+    ctx.fillStyle = '#b0ffb0'; ctx.fillRect(g.px + 1, 14, 1, 1);
+    for (j = 0; j < g.aliens.length; j++){
+      if (!g.aliens[j]) continue;
+      rr = Math.floor(j / COLS); cc = j % COLS;
+      ctx.fillStyle = lc[rr % 3];
+      ctx.fillRect(g.ax + cc * SX, g.ay + rr * SY, 3, 2);
+    }
+    ctx.fillStyle = '#ffffff';
+    for (j = 0; j < g.bullets.length; j++) ctx.fillRect(g.bullets[j][0], g.bullets[j][1], 1, 2);
+    ctx.fillStyle = '#ff453a';
+    for (j = 0; j < g.bombs.length; j++) ctx.fillRect(g.bombs[j][0], g.bombs[j][1], 1, 1);
+    ctx.fillStyle = '#9a9da6'; ctx.font = '6px monospace'; ctx.textBaseline = 'top'; ctx.textAlign = 'right';
+    ctx.fillText(g.score, 72, 0);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  });
+}
+function invaders_key(k){
+  var g = game;
+  if (!g || g.kind !== 'invaders') return;
+  if (g.over){
+    if (k === ' ') game = invadersNew();
+    return;
+  }
+  if (k === 'ArrowLeft'){ g.px = g.px - 2; if (g.px < 0) g.px = 0; return; }
+  if (k === 'ArrowRight'){ g.px = g.px + 2; if (g.px > 69) g.px = 69; return; }
+  if (k === 'ArrowUp' || k === ' '){
+    if (g.bullets.length < 2) g.bullets.push([g.px + 1, 12]);
+    return;
+  }
+  if (k === 'ArrowDown') return;
+}
+
+/* ---- simon ---- */
+function simonNew(){
+  return { kind: 'simon', seq: [], inp: 0, showIdx: 0, phase: 'show', t: 0,
+    lit: -1, flash: 0, onT: 3, offT: 2, score: 0, over: false };
+}
+function simonTick(){
+  var g = game;
+  if (!g || g.over) return;
+  var ON  = ['#34C759FF', '#FF2D20FF', '#FFD60AFF', '#0A84FFFF'];
+  var OFF = ['#0B3A18FF', '#3C0A07FF', '#3B3202FF', '#04264EFF'];
+  var CAP = ['#B6FFC8FF', '#FFB3ADFF', '#FFF3B0FF', '#A8D4FFFF'];
+  var ZX = [0, 18, 36, 54], ZW = 17, ZY = 4, ZH = 12;
+  var sc = (typeof $ === 'function') ? $('#gameScore') : null;
+  var i, cyc, e2, idx, lead;
+
+  /* ---- state machine ---- */
+  if (g.phase === 'show'){
+    if (g.seq.length === 0){ g.seq.push(Math.floor(Math.random() * 4)); g.score = g.seq.length; g.t = 0; }
+    lead = 3;
+    if (g.t < lead){ g.lit = -1; }
+    else {
+      cyc = g.onT + g.offT; e2 = g.t - lead; idx = Math.floor(e2 / cyc);
+      if (idx >= g.seq.length){ g.phase = 'input'; g.inp = 0; g.t = 0; g.lit = -1; g.flash = 0; }
+      else { g.showIdx = idx; g.lit = ((e2 % cyc) < g.onT) ? g.seq[idx] : -1; }
+    }
+    if (g.phase === 'show') g.t++;
+  } else if (g.phase === 'input'){
+    if (g.flash > 0){ g.flash--; if (g.flash <= 0) g.lit = -1; }
+    g.t++;
+    if (g.t > 45){ g.phase = 'bad'; g.t = 0; g.lit = -1; }
+  } else if (g.phase === 'good'){
+    g.t++;
+    if (g.t >= 6){
+      g.seq.push(Math.floor(Math.random() * 4));
+      g.score = g.seq.length;
+      if (g.score >= 9){ g.onT = 2; g.offT = 1; }
+      else if (g.score >= 5){ g.onT = 2; g.offT = 2; }
+      else { g.onT = 3; g.offT = 2; }
+      g.phase = 'show'; g.t = 0; g.inp = 0; g.lit = -1; g.flash = 0;
+    }
+  } else if (g.phase === 'bad'){
+    g.t++;
+    if (g.t >= 5){
+      g.over = true;
+      gameOverScreen('GAME OVER ' + g.score);
+      if (sc) sc.textContent = 'game over - round ' + g.score + ' (space restarts)';
+      return;
+    }
+  }
+
+  /* ---- zone colours for this frame ---- */
+  var cols = [];
+  for (i = 0; i < 4; i++){
+    if (g.phase === 'bad') cols.push((g.t % 2 === 0) ? '#FF2D20FF' : '#3C0A07FF');
+    else if (g.phase === 'good') cols.push((g.t % 2 === 0) ? ON[i] : OFF[i]);
+    else cols.push((g.lit === i) ? ON[i] : OFF[i]);
+  }
+
+  /* ---- progress bar: steps shown, or steps repeated back ---- */
+  var total = Math.max(1, g.seq.length);
+  var done = (g.phase === 'show') ? Math.min(g.showIdx + 1, total) : g.inp;
+  if (g.phase === 'good') done = total;
+  var pw = Math.round(44 * done / total);
+  var pcol = (g.phase === 'input') ? '#D0D3DAFF' : '#6E7280FF';
+
+  if (sc) sc.textContent = 'round ' + g.score;
+
+  var els = [
+    rect('bg', 0, 0, 72, 16, '#000000FF'),
+    rect('pt', 0, 1, 44, 1, '#1A1C22FF')
+  ];
+  els.push(rect('pf', 0, 1, Math.max(1, pw), 1, (pw > 0) ? pcol : '#1A1C22FF'));
+  for (i = 0; i < 4; i++) els.push(rect('z' + i, ZX[i], ZY, ZW, ZH, cols[i]));
+  /* the cap is always pushed (black when nothing is lit) so the element set never shrinks */
+  var capLit = (g.lit >= 0 && g.phase !== 'bad');
+  els.push(rect('cap', capLit ? ZX[g.lit] : 0, 2, capLit ? ZW : 1, 1, capLit ? CAP[g.lit] : '#000000FF'));
+  els.push({ id: 'zs', type: 'text', text: String(g.score), font: 'tiny', color: '#9A9DA6FF',
+    x: 71, y: 0, align: 'top_right', display: 'front', timeout: 4 });
+  gamePush(els.slice(0, 55));
+
+  gameLocal(function(ctx){
+    var j;
+    ctx.fillStyle = '#1a1c22'; ctx.fillRect(0, 1, 44, 1);
+    if (pw > 0){ ctx.fillStyle = pcol.substring(0, 7).toLowerCase(); ctx.fillRect(0, 1, pw, 1); }
+    for (j = 0; j < 4; j++){
+      ctx.fillStyle = cols[j].substring(0, 7).toLowerCase();
+      ctx.fillRect(ZX[j], ZY, ZW, ZH);
+    }
+    if (g.lit >= 0 && g.phase !== 'bad'){
+      ctx.fillStyle = CAP[g.lit].substring(0, 7).toLowerCase();
+      ctx.fillRect(ZX[g.lit], 2, ZW, 1);
+    }
+    ctx.fillStyle = '#9a9da6'; ctx.font = '6px monospace'; ctx.textBaseline = 'top'; ctx.textAlign = 'right';
+    ctx.fillText(g.score, 72, 0);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  });
+}
+function simon_key(k){
+  var g = game, p;
+  if (!g || g.kind !== 'simon') return;
+  if (k === ' '){
+    if (g.over){
+      var n = simonNew();
+      for (p in n){ if (n.hasOwnProperty(p)) g[p] = n[p]; }
+    }
+    return;
+  }
+  if (g.over || g.phase !== 'input') return;
+  var map = { ArrowLeft: 0, ArrowUp: 1, ArrowDown: 2, ArrowRight: 3 };
+  if (!map.hasOwnProperty(k)) return;
+  var z = map[k];
+  g.lit = z; g.flash = 2; g.t = 0;
+  if (z === g.seq[g.inp]){
+    g.inp++;
+    if (g.inp >= g.seq.length){ g.phase = 'good'; g.t = 0; }
+  } else {
+    g.phase = 'bad'; g.t = 0;
+  }
+}
+
+/* ---- tetris (sideways: well is 16 tall, pieces fall from x=71 toward x=0) ---- */
+function tetrisShapes(){
+  return [
+    { c: [[0,0],[1,0],[2,0],[3,0]], k: '#00D5FFFF' },
+    { c: [[0,0],[1,0],[0,1],[1,1]], k: '#FFD60AFF' },
+    { c: [[0,0],[1,0],[2,0],[1,1]], k: '#BF5AF2FF' },
+    { c: [[0,0],[0,1],[1,1],[2,1]], k: '#FF9F0AFF' },
+    { c: [[2,0],[0,1],[1,1],[2,1]], k: '#0A84FFFF' },
+    { c: [[1,0],[2,0],[0,1],[1,1]], k: '#34C759FF' },
+    { c: [[0,0],[1,0],[1,1],[2,1]], k: '#FF375FFF' }
+  ];
+}
+function tetrisMax(cells, i){
+  var m = 0, j;
+  for (j = 0; j < cells.length; j++) if (cells[j][i] > m) m = cells[j][i];
+  return m;
+}
+function tetrisHit(g, cells, px, py){
+  var i, x, y;
+  for (i = 0; i < cells.length; i++){
+    x = px + cells[i][0]; y = py + cells[i][1];
+    if (x < 0 || x > 71 || y < 0 || y > 15) return true;
+    if (g.grid[x][y]) return true;
+  }
+  return false;
+}
+function tetrisRot(cells){
+  var i, w = tetrisMax(cells, 0), out = [], mx = 99, my = 99;
+  for (i = 0; i < cells.length; i++) out.push([cells[i][1], w - cells[i][0]]);
+  for (i = 0; i < out.length; i++){ if (out[i][0] < mx) mx = out[i][0]; if (out[i][1] < my) my = out[i][1]; }
+  for (i = 0; i < out.length; i++){ out[i][0] -= mx; out[i][1] -= my; }
+  return out;
+}
+function tetrisSpawn(g){
+  var s = tetrisShapes(), p = s[Math.floor(Math.random() * s.length)];
+  g.cells = p.c; g.color = p.k;
+  g.px = 71 - tetrisMax(p.c, 0);
+  g.py = Math.floor((15 - tetrisMax(p.c, 1)) / 2);
+  g.soft = 0;
+  if (tetrisHit(g, g.cells, g.px, g.py)) g.over = true;
+}
+function tetrisTop(g){
+  var x, y;
+  for (x = 71; x >= 0; x--) for (y = 0; y < 16; y++) if (g.grid[x][y]) return x;
+  return -1;
+}
+function tetrisClear(g){
+  var kept = [], x, y, full, col;
+  for (x = 0; x < 72; x++){
+    full = true;
+    for (y = 0; y < 16; y++) if (!g.grid[x][y]){ full = false; break; }
+    if (!full) kept.push(g.grid[x]);
+  }
+  var cleared = 72 - kept.length;
+  while (kept.length < 72){ col = []; for (y = 0; y < 16; y++) col.push(0); kept.push(col); }
+  g.grid = kept;
+  return cleared;
+}
+function tetrisHud(g, over){
+  if (typeof $ !== 'function') return;
+  var el = $('#gameScore');
+  if (el) el.textContent = over ? ('game over — ' + g.score + ' (space restarts)') : g.score;
+}
+function tetrisLock(g){
+  var i, x, y, pts = [0, 1, 3, 6, 10];
+  for (i = 0; i < g.cells.length; i++){
+    x = g.px + g.cells[i][0]; y = g.py + g.cells[i][1];
+    if (x >= 0 && x < 72 && y >= 0 && y < 16) g.grid[x][y] = g.color;
+  }
+  var cleared = tetrisClear(g);
+  if (cleared > 0){
+    g.score += (cleared < pts.length ? pts[cleared] : cleared * 3);
+    g.lines += cleared;
+    g.lvl = Math.floor(g.lines / 4);
+  }
+  tetrisSpawn(g);
+  if (g.over){ gameOverScreen('GAME OVER ' + g.score); tetrisHud(g, true); }
+}
+/* ---- stack -> rectangles (the bar only takes ~55 elements, so merge hard) ---- */
+/* one pass per row: maximal runs along x (optionally split on colour change) */
+function tetrisRuns(grid, sameColor){
+  var rows = [], r, x, y, x0, c;
+  for (y = 0; y < 16; y++){
+    r = []; x = 0;
+    while (x < 72){
+      if (grid[x][y]){
+        x0 = x; c = grid[x][y];
+        while (x + 1 < 72 && grid[x + 1][y] && (!sameColor || grid[x + 1][y] === c)) x++;
+        r.push([x0, x, c]);
+      }
+      x++;
+    }
+    rows.push(r);
+  }
+  return rows;
+}
+function tetrisRunCount(rows){
+  var n = 0, i;
+  for (i = 0; i < rows.length; i++) n += rows[i].length;
+  return n;
+}
+/* last resort: swallow the narrowest holes until the run count fits the budget */
+function tetrisBridge(rows, cap){
+  var n = tetrisRunCount(rows), y, i, gap, bg, by, bi;
+  while (n > cap){
+    bg = 9999; by = -1; bi = -1;
+    for (y = 0; y < rows.length; y++){
+      for (i = 0; i + 1 < rows[y].length; i++){
+        gap = rows[y][i + 1][0] - rows[y][i][1] - 1;
+        if (gap < bg){ bg = gap; by = y; bi = i; }
+      }
+    }
+    if (by < 0) break;
+    rows[by][bi][1] = rows[by][bi + 1][1];
+    rows[by].splice(bi + 1, 1);
+    n--;
+  }
+}
+/* stack identical runs from neighbouring rows into one taller rectangle */
+function tetrisMerge(rows, sameColor){
+  var out = [], pend = {}, keys = [], seen, runs, y, i, k, key;
+  for (y = 0; y < rows.length; y++){
+    runs = rows[y]; seen = {};
+    for (i = 0; i < runs.length; i++){
+      key = runs[i][0] + '_' + runs[i][1] + '_' + (sameColor ? runs[i][2] : '');
+      seen[key] = 1;
+      if (pend[key] && pend[key].y + pend[key].h === y) pend[key].h++;
+      else {
+        if (pend[key]) out.push(pend[key]);
+        pend[key] = { x: runs[i][0], y: y, w: runs[i][1] - runs[i][0] + 1, h: 1, c: runs[i][2] };
+      }
+    }
+    keys = [];
+    for (k in pend) if (pend.hasOwnProperty(k)) keys.push(k);
+    for (i = 0; i < keys.length; i++) if (!seen[keys[i]]){ out.push(pend[keys[i]]); delete pend[keys[i]]; }
+  }
+  keys = [];
+  for (k in pend) if (pend.hasOwnProperty(k)) keys.push(k);
+  for (i = 0; i < keys.length; i++) out.push(pend[keys[i]]);
+  return out;
+}
+function tetrisRects(grid, sameColor, cap){
+  var rows = tetrisRuns(grid, sameColor);
+  if (cap > 0) tetrisBridge(rows, cap);
+  return tetrisMerge(rows, sameColor);
+}
+function tetrisNew(){
+  var grid = [], x, y, col;
+  for (x = 0; x < 72; x++){ col = []; for (y = 0; y < 16; y++) col.push(0); grid.push(col); }
+  var g = { kind: 'tetris', grid: grid, cells: null, color: '#FFFFFFFF', px: 71, py: 7,
+    soft: 0, lines: 0, lvl: 0, score: 0, over: false };
+  tetrisSpawn(g);
+  return g;
+}
+function tetrisTick(){
+  var g = game, i, n;
+  if (!g || g.over) return;
+  if (!g.cells) tetrisSpawn(g);
+  if (g.over){ gameOverScreen('GAME OVER ' + g.score); tetrisHud(g, true); return; }
+  /* fall: fast while far from the stack, one cell at a time near it so you can aim */
+  var gap = g.px - tetrisTop(g) - 1;
+  if (gap < 0) gap = 0;
+  var slow = Math.max(2, 8 - g.lvl);
+  var steps = g.soft > 0 ? 4 : (gap > 24 ? 3 : (gap > slow ? 2 : 1));
+  if (g.soft > 0) g.soft--;
+  for (i = 0; i < steps; i++){
+    if (!tetrisHit(g, g.cells, g.px - 1, g.py)) g.px--;
+    else { tetrisLock(g); break; }
+  }
+  if (g.over) return;
+  tetrisHud(g, false);
+  /* ghost: where the piece lands */
+  var gx = g.px;
+  while (!tetrisHit(g, g.cells, gx - 1, g.py)) gx--;
+  var ghost = [];
+  if (gx + tetrisMax(g.cells, 0) < g.px){
+    for (i = 0; i < g.cells.length; i++) ghost.push([gx + g.cells[i][0], g.py + g.cells[i][1]]);
+  }
+  var cap = 53 - ghost.length - g.cells.length;
+  var stack = tetrisRects(g.grid, true, 0);
+  if (stack.length > cap) stack = tetrisRects(g.grid, false, cap);
+  var els = [{ id: 'zs', type: 'text', text: String(g.score), font: 'tiny', color: '#9A9DA6FF',
+    x: 71, y: 0, align: 'top_right', display: 'front', timeout: 4 }];
+  for (i = 0; i < stack.length; i++) els.push(rect('b' + i, stack[i].x, stack[i].y, stack[i].w, stack[i].h, stack[i].c));
+  for (i = 0; i < ghost.length; i++) els.push(rect('h' + i, ghost[i][0], ghost[i][1], 1, 1, '#39424FFF'));
+  for (i = 0; i < g.cells.length; i++) els.push(rect('p' + i, g.px + g.cells[i][0], g.py + g.cells[i][1], 1, 1, g.color));
+  gamePush(els.slice(0, 55));
+  n = { stack: stack, ghost: ghost, piece: g.cells, px: g.px, py: g.py, color: g.color, score: g.score };
+  gameLocal(function(ctx){
+    var j;
+    for (j = 0; j < n.stack.length; j++){ ctx.fillStyle = n.stack[j].c.substring(0, 7); ctx.fillRect(n.stack[j].x, n.stack[j].y, n.stack[j].w, n.stack[j].h); }
+    ctx.fillStyle = '#39424f';
+    for (j = 0; j < n.ghost.length; j++) ctx.fillRect(n.ghost[j][0], n.ghost[j][1], 1, 1);
+    ctx.fillStyle = n.color.substring(0, 7);
+    for (j = 0; j < n.piece.length; j++) ctx.fillRect(n.px + n.piece[j][0], n.py + n.piece[j][1], 1, 1);
+    ctx.fillStyle = '#9a9da6'; ctx.font = '6px monospace'; ctx.textBaseline = 'top'; ctx.textAlign = 'right';
+    ctx.fillText(n.score, 72, 0);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  });
+}
+function tetris_key(k){
+  var g = game, i, nc, mx, ny, nx, kicks;
+  if (!g || g.over || !g.cells) return;
+  if (k === 'ArrowLeft'){ if (!tetrisHit(g, g.cells, g.px, g.py - 1)) g.py--; return; }
+  if (k === 'ArrowRight'){ if (!tetrisHit(g, g.cells, g.px, g.py + 1)) g.py++; return; }
+  if (k === 'ArrowDown'){
+    if (!tetrisHit(g, g.cells, g.px - 1, g.py)) g.px--;
+    g.soft = 6;
+    return;
+  }
+  if (k === 'ArrowUp'){
+    nc = tetrisRot(g.cells);
+    mx = tetrisMax(nc, 0);
+    kicks = [[0, 0], [0, -1], [0, 1], [0, -2], [0, 2], [1, 0], [1, -1], [1, 1], [2, 0]];
+    for (i = 0; i < kicks.length; i++){
+      nx = g.px + kicks[i][0]; ny = g.py + kicks[i][1];
+      if (nx + mx > 71) nx = 71 - mx;
+      if (!tetrisHit(g, nc, nx, ny)){ g.cells = nc; g.px = nx; g.py = ny; return; }
+    }
+    return;
+  }
+  if (k === ' '){
+    while (!tetrisHit(g, g.cells, g.px - 1, g.py)) g.px--;
+    tetrisLock(g);
+    return;
+  }
+}
+const GAME_TICKS = { snake: 150, pong: 150, tetris: 320, breakout: 110, invaders: 240, frogger: 260, simon: 420 };
+const GAME_TICKFN = { snake: () => snakeTick(), pong: () => pongTick(), tetris: () => tetrisTick(),
+  breakout: () => breakoutTick(), invaders: () => invadersTick(), frogger: () => froggerTick(), simon: () => simonTick() };
+const GAME_NEWFN = { snake: () => snakeNew(), pong: () => pongNew(), tetris: () => tetrisNew(),
+  breakout: () => breakoutNew(), invaders: () => invadersNew(), frogger: () => froggerNew(), simon: () => simonNew() };
+const GAME_KEYFN = { tetris: k => tetris_key(k), breakout: k => breakout_key(k), invaders: k => invaders_key(k),
+  frogger: k => frogger_key(k), simon: k => simon_key(k) };
+
 async function gameStart(kind){
   await animStopAll(true); /* free the ambient layer + stop loops */
   if (gameTimer) gameTimer.stop();
   await api('DELETE', '/api/display/draw', { query: { application_name: 'busy_game' }, probe: true });
-  game = kind === 'snake' ? snakeNew() : pongNew();
-  gameTimer = bgInterval(() => { if (game){ (game.kind === 'snake' ? snakeTick : pongTick)(); } }, 150);
-  toast((kind === 'snake' ? 'Snake' : 'Pong') + ' — use your arrow keys', 'ok');
+  game = (GAME_NEWFN[kind] || GAME_NEWFN.snake)();
+  const tick = GAME_TICKFN[kind] || GAME_TICKFN.snake;
+  gameTimer = bgInterval(() => { if (game) tick(); }, GAME_TICKS[kind] || 150);
+  toast(kind.charAt(0).toUpperCase() + kind.slice(1) + ' — arrow keys' +
+    (GAME_KEYFN[kind] ? ' (space too)' : '') + '. Space restarts after game over.', 'ok');
 }
 async function gameStop(){
   if (gameTimer) gameTimer.stop();
@@ -8458,8 +9621,7 @@ async function gameStop(){
   $('#gameScore').textContent = '';
   await api('DELETE', '/api/display/draw', { query: { application_name: 'busy_game' }, probe: true });
 }
-$('#btnGameSnake').onclick = () => gameStart('snake');
-$('#btnGamePong').onclick = () => gameStart('pong');
+$$('#sec-games button[data-game]').forEach(b => b.onclick = () => gameStart(b.dataset.game));
 $('#btnGameStop').onclick = () => { gameStop(); toast('Game stopped', 'ok'); };
 sectionHooks.games = { leave(){ gameStop(); } };
 
