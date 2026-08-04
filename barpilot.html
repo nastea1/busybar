@@ -3165,7 +3165,8 @@ async function psRun(p){
       width: 72 - iconW, scroll_rate: 1500, scroll_start_delay: 800, scroll_repeat_delay: 1500 });
     return els;
   };
-  if (grid) await tkUploadGrid(grid, 'ps_' + tkSafe(p.stamp) + '.png');
+  if (grid && !(await tkUploadGrid(grid, 'ps_' + tkSafe(p.stamp) + '.png', QUICK_APP)))
+    return toast('Could not upload the "' + p.stamp + '" icon to the bar — showing the text only', 'err');
   const send = bright => {
     const payload = { application_name: QUICK_APP, priority: 60, elements: build(bright) };
     if (p.led) payload.led_notification_color = col;
@@ -7904,13 +7905,17 @@ function tkAllAnims(){
   return flat;
 }
 function tkSafe(n){ return n.replace(/[^a-zA-Z0-9._-]/g, '_'); }
-async function tkUploadGrid(lines, file){
-  if (tkUploaded.has(file)) return true;
+async function tkUploadGrid(lines, file, appName){
+  /* assets live under the application that uploaded them, so an icon uploaded for the
+     ticker is NOT visible to a quick-status draw. Cache per app, not per filename. */
+  const app = appName || 'busy_ticker';
+  const key = app + '/' + file;
+  if (tkUploaded.has(key)) return true;
   const cv = document.createElement('canvas');
   drawGridOn(cv, lines, 1);
   const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
-  const up = await uploadXhr('POST', '/api/assets/upload', { application_name: 'busy_ticker', file }, blob, null);
-  if (up.ok) tkUploaded.add(file);
+  const up = await uploadXhr('POST', '/api/assets/upload', { application_name: app, file }, blob, null);
+  if (up.ok) tkUploaded.add(key);
   return up.ok;
 }
 function tkParse(line){
