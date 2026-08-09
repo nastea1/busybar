@@ -113,6 +113,52 @@ button.small{padding:3px 9px;font-size:12px}
 .badge.amber{color:var(--amber);border-color:#6b5220}
 .badge.gray{color:var(--fg2)}
 .hint{font-size:11.5px;color:var(--fg3)}
+/* animation sync status: informative, never in the way */
+.syncBar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:0 0 10px;
+  padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg2);
+  font-size:12px;color:var(--fg2)}
+.syncBar b{color:var(--fg)}
+.syncBar .syncDot{width:7px;height:7px;border-radius:50%;background:var(--amber);flex:none}
+.syncBar.ok{color:var(--fg3)}
+.syncBar.ok .syncDot{background:var(--green)}
+.syncBar button{margin-left:auto}
+/* ---- calendar: dated day groups with a 24 h track ---- */
+.calEmpty{font-size:12px;color:var(--fg3);padding:8px 0}
+.calDay{margin:10px 0 14px}
+.calDay:first-child{margin-top:4px}
+.calHead{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}
+.calHead b{font-size:12px;font-weight:700;letter-spacing:.02em;color:var(--fg2)}
+.calDay.isToday .calHead b{color:var(--blue)}
+.calHead span{font-size:11px;color:var(--fg3)}
+.calHead .calCount{margin-left:auto;font-size:10.5px;color:var(--fg3);
+  background:var(--bg3);border:1px solid var(--line);border-radius:10px;padding:1px 7px;
+  font-variant-numeric:tabular-nums}
+/* the day as a single 24 h track, so its shape reads before any text does */
+.calTrack{position:relative;height:6px;border-radius:3px;background:var(--bg3);
+  border:1px solid var(--line);overflow:hidden;margin-bottom:7px}
+.calBlk{position:absolute;top:0;bottom:0;background:var(--fg3);border-radius:2px;opacity:.75}
+.calBlk.now{background:var(--green);opacity:1}
+.calNow{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--blue);
+  box-shadow:0 0 4px var(--blue)}
+/* every 6 h, so a block's position on the track reads as a time of day */
+.calTick{position:absolute;top:0;bottom:0;width:1px;background:var(--line)}
+.calScale{position:relative;height:11px;margin:-4px 0 7px}
+.calScale span{position:absolute;top:0;font-size:9.5px;line-height:11px;color:var(--fg3);
+  letter-spacing:.03em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.calScale span.s0{left:0}
+.calScale span.sMid{transform:translateX(-50%)}
+.calScale span.sEnd{right:0}
+.calRow{display:flex;align-items:baseline;gap:9px;padding:3px 0;font-size:12px;
+  border-top:1px solid transparent}
+.calRow .calTime{font-variant-numeric:tabular-nums;color:var(--fg2);white-space:nowrap;
+  font-size:11.5px;letter-spacing:.01em}
+.calRow .calDash{color:var(--fg3);margin:0 2px}
+.calRow .calTitle{color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.calRow.now .calTime,.calRow.now .calTitle{color:var(--green);font-weight:700}
+.calRow.past{opacity:.45}
+.calRow .calDone{margin-left:auto;font-size:10px;color:var(--fg3);border:1px solid var(--line);
+  border-radius:8px;padding:0 6px;white-space:nowrap}
+@media (max-width:520px){ .calRow{flex-wrap:wrap;gap:2px 8px} }
 .warn{font-size:12px;color:var(--amber);background:#2a2110;border:1px solid #4a3a15;border-radius:7px;padding:8px 10px;margin-bottom:10px}
 .mono{font-family:var(--mono);font-size:12.5px}
 hr.sep{border:none;border-top:1px solid var(--line);margin:12px 0}
@@ -246,7 +292,7 @@ canvas.screen{image-rendering:pixelated;display:block;background:#000}
 <body>
 
 <div id="topbar">
-  <div id="logo"><div class="led"></div><span><b>Bar</b>Pilot</span><span class="ver">v1.26</span><span id="bmChip" style="display:none;margin-left:6px;padding:1px 6px;border-radius:10px;background:#1d3a2a;color:#5fdc9a;font-size:10px;font-weight:800;letter-spacing:.5px" title="BarMetal firmware detected - Wi-Fi wedge fixes, real dimming and the reboot API are available">BARMETAL</span><span id="updChip" style="display:none;cursor:pointer;color:var(--green);font-weight:800;margin-left:6px"></span></div>
+  <div id="logo"><div class="led"></div><span><b>Bar</b>Pilot</span><span class="ver">v1.27</span><span id="bmChip" style="display:none;margin-left:6px;padding:1px 6px;border-radius:10px;background:#1d3a2a;color:#5fdc9a;font-size:10px;font-weight:800;letter-spacing:.5px" title="BarMetal firmware detected - Wi-Fi wedge fixes, real dimming and the reboot API are available">BARMETAL</span><span id="updChip" style="display:none;cursor:pointer;color:var(--green);font-weight:800;margin-left:6px"></span></div>
   <div class="tb-field">Device <input id="hostInput" placeholder="10.0.4.20" spellcheck="false"></div>
   <div class="tb-field">API key <input id="tokenInput" type="password" placeholder="(none)" style="width:100px" autocomplete="off"></div>
   <div class="tb-field">link
@@ -451,6 +497,21 @@ canvas.screen{image-rendering:pixelated;display:block;background:#000}
       </div>
       <div id="fixList" style="margin-top:10px"></div>
     </div>
+    <div class="card">
+      <h3>💥 Last crash <span id="crashState" class="badge gray">not checked</span></h3>
+      <p class="sub" style="margin:0 0 8px">The bar records why it went down and keeps it
+        across the reboot. Needs BarMetal v1.0.5 or newer.</p>
+      <div class="row">
+        <button id="btnCrashRead" class="primary">🔍 Read crash reason</button>
+        <button id="btnCrashClear">✕ Clear it</button>
+      </div>
+      <div id="crashOut" class="hint" style="margin-top:8px"></div>
+      <div class="row" style="margin-top:10px">
+        <button id="btnHealthRead">📊 Check memory</button>
+        <button id="btnHealthWatch">▶ Watch across a scan</button>
+      </div>
+      <div id="healthOut" class="hint" style="margin-top:8px"></div>
+    </div>
   </div>
 
   <!-- ================= CALENDAR ================= -->
@@ -482,6 +543,7 @@ canvas.screen{image-rendering:pixelated;display:block;background:#000}
         <label class="f">start<select id="calLead"><option value="0">right on time</option><option value="60" selected>1 min early</option><option value="120">2 min early</option><option value="300">5 min early</option></select></label>
         <label class="f">banner<select id="calBanner"><option value="title" selected>event title</option><option value="fixed">IN A MEETING</option></select></label>
         <label class="f">cap<select id="calCap"><option value="60">1 h max</option><option value="120" selected>2 h max</option><option value="240">4 h max</option></select></label>
+        <label class="chk" title="Outlook shows these as tentative rather than busy. Events marked free are always skipped."><input type="checkbox" id="calTentative">include tentative</label>
         <button id="btnCalSync">⟳ Sync now</button>
       </div>
       <div class="hint" id="calSyncStatus"></div>
@@ -758,6 +820,7 @@ canvas.screen{image-rendering:pixelated;display:block;background:#000}
       <div class="row" style="margin-top:8px"><span id="animStatus">idle</span></div>
     </div>
     <div class="card">
+      <div id="animSyncBar" class="syncBar"></div>
       <div class="row" id="animCats"></div>
       <div id="animGallery"></div>
     </div>
@@ -1690,6 +1753,67 @@ const store = {
     }, 2500);
   }
 };
+/* ================= AUTOMATIC SETTINGS PERSISTENCE =================
+   Most controls used to persist only if someone remembered to wire an onchange to a
+   save function - so 76 of them did not persist at all, and settings appeared to
+   "revert" the moment you left a page and came back. Rather than hand-wire each one
+   (and miss the next one added), every control is persisted generically: its value is
+   saved on change under 'ctl.<id>' and restored at load.
+
+   Deliberately NOT persisted, and why:
+     - secrets: the API key/token, Wi-Fi password, Claude key, cert bodies
+     - live device state read back FROM the bar: brightness, volume, name, time,
+       access mode - persisting these would fight the device
+     - one-shot action fields: the console request builder, upload names, draw JSON,
+       the Wi-Fi join form
+   Anything in that set keeps whatever bespoke handling it already had. */
+const CTL_NO_PERSIST = new Set([
+  'cBody','cEndpoint','cMethod','cPath','cResp','cUseFile',
+  'assetName','stUploadName','logDumpName','audioPath','drawJson','snapJson','asciiArt','stampText',
+  'accessKey','wfPass','ckKey','cmAdminKey','beCert','tokenInput',
+  'devName','briSlider','briManual','briAuto','volSlider','volSilent','frontDim','backDim',
+  'timeManual','tzSelect','tzFilter','accessMode',
+  'wfSsid','wfSec','wfAddr','wfMask','wfGw','wfIpMethod',
+  'newElType','drawApp','drawPrio','startCardId','startMin','startSec','scAction',
+  'ivWork','ivRest','ivCycles','ivAutostart','auStart','auEnd','auEnabled','audioApp','audioSrcType',
+  'wsCustom','pollScreens','pollFps',
+]);
+
+function ctlEach(fn){
+  document.querySelectorAll('input[id], select[id], textarea[id]').forEach(el => {
+    const t = (el.type || '').toLowerCase();
+    if (t === 'button' || t === 'submit' || t === 'file') return;
+    if (CTL_NO_PERSIST.has(el.id)) return;
+    fn(el, t);
+  });
+}
+
+function ctlSave(el){
+  const t = (el.type || '').toLowerCase();
+  store.set('ctl.' + el.id, t === 'checkbox' ? !!el.checked : el.value);
+}
+
+/* Restore every known control. Runs at load, and again after settings are adopted from
+   the bar or the helper, so a roamed copy lands on the actual widgets. */
+function ctlRestoreAll(){
+  ctlEach((el, t) => {
+    const v = store.get('ctl.' + el.id, undefined);
+    if (v === undefined || v === null) return;
+    if (t === 'checkbox') el.checked = !!v;
+    else if (el.value !== v) el.value = v;
+  });
+}
+
+function ctlWatchAll(){
+  ctlEach(el => {
+    if (el.dataset.ctlWatched) return;
+    el.dataset.ctlWatched = '1';
+    // 'change' covers selects/checkboxes/commits; 'input' catches typing without blur
+    el.addEventListener('change', () => ctlSave(el));
+    el.addEventListener('input', () => ctlSave(el));
+  });
+}
+
 function toast(msg, kind){
   const t = document.createElement('div'); t.className = 'toast ' + (kind||''); t.textContent = msg;
   $('#toasts').appendChild(t); setTimeout(() => t.remove(), kind==='err' ? 6500 : 3500);
@@ -1857,21 +1981,46 @@ function uploadXhr(method, path, query, file, progressEl){
       progressEl.style.display = '';
       xhr.upload.onprogress = e => { if (e.lengthComputable) progressEl.value = e.loaded / e.total * 100; };
     }
-    /* a connection that drops mid-upload used to leave this promise pending forever,
-       which froze Prepare with a disabled button until a page refresh */
-    xhr.timeout = 25000;
+    /* A connection that drops mid-upload used to leave this promise pending forever,
+       which froze Prepare with a disabled button until a page refresh. But a flat
+       timeout aborts big legitimate transfers: a ~10 MB firmware bundle over USB takes
+       minutes, and killing it at 25 s produced a silent "http 0" with the upload simply
+       stopping. Scale with the payload and floor it generously; the point is to catch a
+       DEAD connection, not to race a slow one.
+       XHR's timeout measures the WHOLE request, not idle time, so it has to accommodate
+       the full transfer. */
+    const sizeBytes = (file && file.size) || 0;
+    xhr.timeout = Math.max(30000, Math.ceil(sizeBytes / 20000) * 1000 + 30000);
     const entry = { time: new Date(), method, url, reqBody: '<binary ' + file.size + ' bytes>' };
     const t0 = performance.now();
+    /* Without these the failure is invisible: onloadend still fires, status is 0, and
+       the caller reports a bare "http 0" with no cause. */
+    xhr.ontimeout = () => { entry.timedOut = true; };
+    xhr.onabort = () => { entry.aborted = true; };
     xhr.onloadend = () => {
       if (progressEl) setTimeout(() => { progressEl.style.display = 'none'; progressEl.value = 0; }, 600);
       let data; try { data = JSON.parse(xhr.responseText); } catch(e){ data = xhr.responseText; }
       Object.assign(entry, { status: xhr.status, ms: Math.round(performance.now() - t0), resp: (xhr.responseText||'').slice(0,4000) });
       logReq(entry);
+      if (xhr.status === 0){
+        const why = entry.timedOut
+          ? 'the upload timed out after ' + Math.round(xhr.timeout / 1000) + 's'
+          : entry.aborted ? 'the upload was cancelled'
+          : 'the connection to the bar dropped mid-upload';
+        return resolve({ ok: false, status: 0, data: { error: why }, timedOut: !!entry.timedOut });
+      }
       resolve({ ok: xhr.status >= 200 && xhr.status < 300, status: xhr.status, data });
     };
     xhr.send(file);
   });
 }
+
+/* While a firmware bundle is uploading the bar must be left alone. Its web server drops
+   to LOW priority for the transfer and aborts it after 5 s with no incoming data, so any
+   competing request can stall the upload long enough to kill it - and this page polls
+   /api/update/status every 2.5 s on the updater screen plus /api/status, /api/name and
+   /api/transport every 7 s. Those polls were racing the very upload they were watching. */
+let fwUploadBusy = false;
 
 /* ---------------- connection + topbar ---------------- */
 let connState = null;
@@ -1909,6 +2058,7 @@ async function clockGuard(){
 }
 let pollTopLastBle = 0;
 async function pollTop(){
+  if (fwUploadBusy) return;            /* never compete with a firmware upload */
   if (bleUse()){
     /* the summary is nice-to-have; over Bluetooth it gets one small request every 30
        seconds and never queues behind itself */
@@ -2433,8 +2583,17 @@ $('#btnAssetDelete').onclick = async () => {
 sectionHooks.draw = { enter(){ renderElList(); drawPreviewRender(); if (!$('#drawJson').value.trim()) drawJsonSync(); } };
 
 /* ================= SCREEN ================= */
-let screenTimer = null, wsSock = null, wsCount = 0, wsTimes = [];
+let screenTimer = null, screenBusy = false, wsSock = null, wsCount = 0, wsTimes = [];
 async function fetchScreens(){
+  /* Every entry point lands here - the poll, the mirror, and the section-enter hook - so
+     this is the only place the "one round at a time" rule can actually be enforced. Two
+     rounds in flight means four frame-buffer requests queued at the bar, each taking its
+     GUI lock. */
+  if (screenBusy) return;
+  screenBusy = true;
+  try { await fetchScreensRound(); } finally { screenBusy = false; }
+}
+async function fetchScreensRound(){
   for (const [disp, cvId, w, h, mode] of [[0, '#cvFront', 72, 16, 'rgb'], [1, '#cvBack', 80, 80, 'gray']]){
     const r = await api('GET', '/api/screen', { query: { display: disp }, probe: true, timeout: 6000 });
     if (!r.ok){ $('#screenErr').textContent = errText(r); continue; }
@@ -2479,8 +2638,32 @@ function screenPollUpdate(){
     return;
   }
   const n = $('#scrBleNote'); if (n) n.textContent = '';
-  if ($('#pollScreens').checked && currentSection === 'screen' && !document.hidden)
-    screenTimer = setInterval(fetchScreens, Number($('#pollFps').value));
+  screenPollSchedule();
+}
+/* fetchScreens() is async and makes two requests per round. setInterval does not wait for
+   it, so as soon as a round took longer than the interval the calls piled up on top of
+   each other - and every one of them makes the bar take its GUI lock and copy a frame
+   buffer. Overlapping rounds thrash that lock and starve the display, which showed up as
+   the connection flapping and the bar eventually falling over, but only ever on this page.
+   Chaining the next round off the end of the previous one makes overlap impossible and
+   guarantees a real gap between rounds. */
+function screenPollWanted(){
+  return $('#pollScreens').checked && currentSection === 'screen' &&
+         !document.hidden && !bleUse();
+}
+function screenPollSchedule(delay){
+  if (screenTimer){ clearTimeout(screenTimer); screenTimer = null; }
+  if (!screenPollWanted()) return;
+  const gap = delay != null ? delay : Math.max(100, Number($('#pollFps').value) || 500);
+  screenTimer = setTimeout(screenPollTick, gap);
+}
+async function screenPollTick(){
+  screenTimer = null;
+  if (!screenPollWanted()) return;
+  let failed = false;
+  try { await fetchScreens(); } catch(e){ failed = true; }
+  /* Back off when the bar is struggling rather than leaning on it harder. */
+  screenPollSchedule(failed ? 2000 : undefined);
 }
 (function(){
   const ps = $('#pollScreens');
@@ -3297,12 +3480,29 @@ $('#btnFwUpload').onclick = async () => {
   if (fwPreflightOk === false)
     return toast('This bundle is not compatible with this device - see the checks above. Nothing was uploaded.', 'err');
   if (await confirmAction('Flash firmware', 'Upload "' + f.name + '" (' + fmtBytes(f.size) + ') and flash it?\nThe device will reboot. Do not power it off.')){
-    const r = await uploadXhr('POST', '/api/update', {}, f, $('#fwProg'));
-    if (r.ok) toast('Update initiated - device is rebooting', 'ok'); else toast(errText(r), 'err');
+    /* Silence everything that talks to the bar for the duration. An animation alone is
+       several requests a second and will starve the transfer. */
+    fwUploadBusy = true;
+    const wasPlaying = !!animPlayTimer;
+    if (animPlayTimer){ animPlayTimer.stop(); animPlayTimer = null; }
+    toast('Uploading ' + fmtBytes(f.size) + ' - this takes a few minutes. Leave the bar alone until it reboots.', 'ok');
+    let r;
+    try {
+      r = await uploadXhr('POST', '/api/update', {}, f, $('#fwProg'));
+    } finally {
+      fwUploadBusy = false;
+      if (wasPlaying) animStatusSet('stopped for the firmware upload', false);
+    }
+    if (r.ok) toast('Update initiated - device is rebooting', 'ok');
+    else if (r.status === 0)
+      /* the bundle is large and the bar is slow to write it; say what actually happened
+         rather than "http 0", which reads as a mystery */
+      toast('Upload did not complete: ' + errText(r) + '. The bar was not modified - nothing is half-flashed. Try again on the USB link.', 'err');
+    else toast(errText(r), 'err');
   }
 };
 sectionHooks.updater = {
-  enter(){ updLoad(); auLoad(); updTimer = setInterval(updLoad, 2500); },
+  enter(){ updLoad(); auLoad(); updTimer = setInterval(() => { if (!fwUploadBusy) updLoad(); }, 2500); },
   leave(){ clearInterval(updTimer); }
 };
 
@@ -3977,15 +4177,39 @@ $('#meetLabel').onchange = () => {
 $('#meetLabelCustom').oninput = () => {
   if (meet){ meet.label = meetLabelValue(); store.set('meeting', meet); meetLastDraw = 0; meetNeedFull = true; }
 };
+/* These MUST be restored at page load, not on section enter. The night-mode scheduler
+   and the ticker both run from load, and they read their settings straight off these
+   controls - so while the Quick Status page had never been opened, the schedule fields
+   still held their HTML defaults with the checkbox clear. nnInWindow() therefore said
+   "not scheduled", and a night mode that should have been running was instead ended.
+   That is the 05:29 case: the window was live, but nobody had told the page. */
+function nnRestoreCfg(){
+  const nc = store.get('nightCfg', null);
+  if (!nc) return;
+  $('#nnMode').value = nc.mode || 'dimmsg';
+  $('#nnDim').value = nc.dim || 5;
+  $('#nnMsg').value = nc.msg || 'GOOD NIGHT';
+  $('#nnSched').checked = !!nc.sched;
+  $('#nnFrom').value = nc.from || '22:00';
+  $('#nnTo').value = nc.to || '07:00';
+}
+function tkRestoreCfg(){
+  const tc = store.get('ticker', null);
+  if (tc && !$('#tkMsgs').value){
+    $('#tkMsgs').value = tc.msgs || '';
+    $('#tkCrypto').checked = !!tc.crypto;
+    $('#tkSyms').value = tc.syms || 'BTC,ETH';
+    $('#tkEvery').value = tc.every || '20';
+  }
+}
+nnRestoreCfg(); tkRestoreCfg();   /* at load, before any scheduler tick reads them */
+
 sectionHooks.quick = { enter(){
   if (meet) meetTick();
   wbDaysInit(); wbRender(); tkBuildPicker();
-  const nc = store.get('nightCfg', null);
-  if (nc){ $('#nnMode').value = nc.mode || 'dimmsg'; $('#nnDim').value = nc.dim || 5; $('#nnMsg').value = nc.msg || 'GOOD NIGHT';
-    $('#nnSched').checked = !!nc.sched; $('#nnFrom').value = nc.from || '22:00'; $('#nnTo').value = nc.to || '07:00'; }
+  nnRestoreCfg();
   nnBadge();
-  const tc = store.get('ticker', null);
-  if (tc && !$('#tkMsgs').value){ $('#tkMsgs').value = tc.msgs || ''; $('#tkCrypto').checked = !!tc.crypto; $('#tkSyms').value = tc.syms || 'BTC,ETH'; $('#tkEvery').value = tc.every || '20'; }
+  tkRestoreCfg();
 } };
 
 /* ================= PIXEL ART ================= */
@@ -7864,6 +8088,25 @@ async function animPlay(opts){
      storage: no uploads at all, which is what makes Bluetooth playback work and makes
      rotation switches free. Anything else (custom frames, unprepared animations) still
      uploads per play into the a/b slots. */
+  /* Best case: the bar holds the whole animation as one file. Send a single element
+     with loop set and the bar runs it by itself - no per-frame traffic, nothing for this
+     page to keep doing, and it survives the tab being closed. */
+  if (animName && !opts.noSelfPlay && barHas(animFileName(animName, target))){
+    if (animPlayTimer){ animPlayTimer.stop(); animPlayTimer = null; }
+    const el = { id: 'a', type: 'animation', path: animFileName(animName, target),
+      loop: true, x: 0, y: 0, display: target, timeout: 86400 };
+    const rr = await api('POST', '/api/display/draw', { json: {
+      application_name: 'busy_anim', priority: 55, elements: [el] }, probe: true });
+    if (rr.ok){
+      store.set('animLast', { name: animName, playing: true, selfPlay: true });
+      animStatusSet('playing on the bar by itself - ' + (animName || 'custom') +
+        ' · you can close this page', true);
+      if (!opts.quiet) toast('Playing on the bar - it keeps going on its own', 'ok');
+      return;
+    }
+    /* fall through to frame-by-frame if the bar would not take it */
+  }
+
   let pathFor;
   if (animName && target === 'front' && animOnBar(animName, n)){
     const nm = animName;
@@ -7894,7 +8137,7 @@ async function animPlay(opts){
   /* atomic swap: stop the old loop only now that the new set is ready */
   if (animPlayTimer) animPlayTimer.stop();
   let i = 0;
-  let bleDeadStreak = 0, animLastFrameAt = 0, animFrameMs = 0;
+  let bleDeadStreak = 0, animLastFrameAt = 0, animFrameMs = 0, animNetStreak = 0;
   const step = async () => {
     /* over Bluetooth, skip the tick rather than queue it: the link sets the real frame
        rate, and a backlog would freeze every other control in the app */
@@ -7980,6 +8223,7 @@ async function animPlay(opts){
           (rotation.on ? 'rotation ' + (rotation.idx + 1) + '/' + rotation.list.length + ' · ' : 'playing · ') +
           (animName || 'custom') + ' · frame ' + (i + 1) + '/' + n + pace, true);
       }
+      animNetStreak = 0;
       if (animErrShown){ animErrShown = false; toast('Animation resumed', 'ok'); }
     } else if (bleUse() && (r.status === 0 || r.status === 502)){
       /* a 502 is the bridge saying the radio link failed, not the bar refusing */
@@ -7992,7 +8236,18 @@ async function animPlay(opts){
         animStatusSet('stopped - bluetooth link lost', false);
         toast('Animation stopped: the Bluetooth link is not coming back by itself. Reconnect in the Bluetooth section, or switch link to network.', 'err');
       }
+    } else if (r.status === 0){
+      /* A transient network blip, not the screen being busy. One dropped frame at a few
+         fps is invisible on the bar, so absorb it silently; only a sustained run of
+         failures is worth interrupting the user for. Toasting on the first one is what
+         produced "paused ... resumed" pairs out of nowhere while nothing was wrong. */
+      if (++animNetStreak >= 8 && !animErrShown){
+        animErrShown = true;
+        animStatusSet('waiting - cannot reach the bar', false);
+        toast('Animation paused: the bar is not responding - it resumes by itself', 'err');
+      }
     } else if (!animErrShown){
+      animNetStreak = 0;
       animErrShown = true;
       animStatusSet('waiting - screen is busy', false);
       /* silent when it's our own meeting overlay on top - that's expected */
@@ -8002,7 +8257,7 @@ async function animPlay(opts){
   };
   animPlayTimer = bgInterval(step, Number($('#animFps').value)); step();
   animStatusSet((rotation.on ? 'rotation · ' : 'playing · ') + (animName || 'custom'), true);
-  if (!opts.quiet) toast('Playing on the bar - keep this page open', 'ok');
+  if (!opts.quiet) toast('Playing on the bar', 'ok');
 }
 $('#btnAnimPush').onclick = () => animPlay();
 $('#btnAnimStop').onclick = () => animStopAll(false);
@@ -8178,9 +8433,10 @@ function thumbStep(){
     g.i = (g.i + 1) % g.fr.length;
   }
 }
+setInterval(() => { if (currentSection === 'anims') animSyncRender(); }, 60000);
 sectionHooks.anims = {
   enter(){
-    buildAnimGallery(); framesRender(); rotCountRender();
+    buildAnimGallery(); framesRender(); rotCountRender(); animSyncRender();
     if (wx){ $('#wxLoc').value = wx.name; $('#wxUnits').value = wx.units || 'fahrenheit'; }
     wxStatusRender(); wxRefresh(false);
     thumbTimer = setInterval(thumbStep, 300); thumbStep();
@@ -8349,15 +8605,26 @@ function mirrorRender(){
 }
 function mirrorClose(){
   $('#mirror').classList.remove('show');
-  clearInterval(mirrorTimer); mirrorTimer = null;
+  if (mirrorTimer && mirrorTimer !== true) clearTimeout(mirrorTimer);
+  mirrorTimer = null;
   screenPollUpdate();
 }
 $('#btnMirror').onclick = () => {
   $('#mirror').classList.add('show');
-  clearInterval(screenTimer); screenTimer = null;
-  mirrorTimer = setInterval(fetchScreens, 300);
-  fetchScreens();
+  if (screenTimer){ clearTimeout(screenTimer); screenTimer = null; }
+  /* Same overlap trap as the preview poll, and at 300 ms it hits harder: fetchScreens()
+     is async and does two requests, so setInterval stacked rounds on a bar that was
+     already busy serving the previous one. Chain instead. */
+  mirrorTimer = true;
+  mirrorTick();
 };
+async function mirrorTick(){
+  if (!mirrorTimer) return;
+  let failed = false;
+  try { await fetchScreens(); } catch(e){ failed = true; }
+  if (!mirrorTimer) return;
+  mirrorTimer = setTimeout(mirrorTick, failed ? 2000 : 300);
+}
 $('#mirror').onclick = mirrorClose;
 sectionHooks.console = { enter(){ renderReqLog(); } };
 
@@ -8926,6 +9193,73 @@ async function sndEnsure(name){
    Bluetooth link only ever carries commands. Sounds are the clear win: once uploaded,
    playing one is a single small request naming a file. */
 function animAssetName(name, target, i){ return 'an_' + tkSafe(name) + '_' + target + '_' + i + '.png'; }
+function animFileName(name, target){ return 'an_' + tkSafe(name) + '_' + target + '.anim'; }
+
+/* ---- .anim writer ----
+   The bar can play a whole animation on its own from one file, which is the difference
+   between "the page must stay open" and the bar simply animating. The format is a
+   documented little-endian container: a fixed header, a sections chunk, then the frames.
+   Everything below follows lib/anim_file/anim_file_format.h in the firmware.
+
+     header   "bicycle0", flags, w, h, colour format, fps, max encoded len, pad,
+              sections chunk length, frames chunk length, section count,
+              file frame count, display frame count
+     section  start, end, frame_offs, duration_override, NUL-terminated name
+              (section 0 must be called "default" and cover every display frame)
+     frame    encoding, duration, encoded length, then the pixels
+
+   Frames are written raw as BGRA - our canvas frames are already RGBA, so it is a
+   channel swap and no compression, which keeps this simple and lossless. */
+function animFileBuild(frames, w, h, fps){
+  const SIG = 'bicycle0';
+  const HDR = 36;                       /* fixed header size, see the struct */
+  const NAME = 'default';
+  const secLen = 4 + 4 + 4 + 1 + NAME.length + 1;      /* start,end,offs,dur,name+NUL */
+  const px = w * h * 4;
+  const frameLen = 4 + px;                             /* frame header + raw pixels */
+  const framesLen = frames.length * frameLen;
+  const total = HDR + secLen + framesLen;
+
+  const buf = new ArrayBuffer(total);
+  const dv = new DataView(buf);
+  const u8 = new Uint8Array(buf);
+  let o = 0;
+
+  for (let i = 0; i < 8; i++) u8[o++] = SIG.charCodeAt(i);
+  u8[o++] = 0;                          /* flags */
+  u8[o++] = w;
+  u8[o++] = h;
+  u8[o++] = 2;                          /* colour format: Bgra8888 */
+  u8[o++] = fps;
+  dv.setUint16(o, px, true); o += 2;    /* max encoded length */
+  u8[o++] = 0;                          /* padding */
+  dv.setUint32(o, secLen, true); o += 4;
+  dv.setUint32(o, framesLen, true); o += 4;
+  dv.setUint32(o, 1, true); o += 4;                    /* section count */
+  dv.setUint32(o, frames.length, true); o += 4;        /* file frames */
+  dv.setUint32(o, frames.length, true); o += 4;        /* display frames */
+
+  /* the one required section, covering everything */
+  dv.setUint32(o, 0, true); o += 4;                            /* start */
+  dv.setUint32(o, frames.length - 1, true); o += 4;            /* end */
+  dv.setUint32(o, HDR + secLen, true); o += 4;                 /* frame_offs */
+  u8[o++] = 0;                                                 /* duration_override */
+  for (let i = 0; i < NAME.length; i++) u8[o++] = NAME.charCodeAt(i);
+  u8[o++] = 0;                                                 /* NUL */
+
+  for (const f of frames){
+    u8[o++] = 0;                        /* encoding: raw */
+    u8[o++] = 1;                        /* show for one display frame */
+    dv.setUint16(o, px, true); o += 2;
+    for (let i = 0; i < px; i += 4){    /* RGBA -> BGRA */
+      u8[o++] = f[i + 2];
+      u8[o++] = f[i + 1];
+      u8[o++] = f[i];
+      u8[o++] = f[i + 3];
+    }
+  }
+  return new Blob([buf], { type: 'application/octet-stream' });
+}
 
 /* Render every animation once and put the frames on the bar under stable names.
    Front display only: it is where animations live day to day, and the back target
@@ -8942,9 +9276,22 @@ async function animPrerenderAll(onProgress){
     const target = fr[0].length === 80 * 80 * 4 ? 'back' : 'front';
     if (target !== 'front') continue;
     const fw = 72, fh = 16;
-    let missing = false;
-    for (let i = 0; i < fr.length; i++) if (!barHas(animAssetName(item.name, target, i))) { missing = true; break; }
+    /* The single-file animation counts towards "is anything missing" too. Checking only
+       the frames meant a bar prepared before .anim support skipped every animation and
+       never received one, so playback silently stayed frame-by-frame. */
+    const animFile = animFileName(item.name, target);
+    let missing = !barHas(animFile);
+    for (let i = 0; i < fr.length && !missing; i++)
+      if (!barHas(animAssetName(item.name, target, i))) missing = true;
     if (!missing) continue;
+    if (!barHas(animFile)){
+      try {
+        const blob = animFileBuild(fr, fw, fh, 4);
+        const up = await uploadRetry({ application_name: 'busy_anim', file: animFile }, blob);
+        if (up.ok){ barMark(animFile, true); sent++; }
+        else failed.push(item.name + ' (.anim)');
+      } catch(e){ failed.push(item.name + ' (.anim)'); }
+    }
     for (let i = 0; i < fr.length; i++){
       const file = animAssetName(item.name, target, i);
       if (barHas(file)) continue;
@@ -8958,6 +9305,56 @@ async function animPrerenderAll(onProgress){
     if (onProgress) onProgress(done, cat.length, item.name);
   }
   return { sent, failed, total: cat.length };
+}
+
+/* What the bar is holding versus what this copy of BarPilot can offer.
+   Streaming still works for anything missing, so this is never a blocker - it just
+   tells you what would survive the page being closed, and what a sync would add. */
+function animSyncState(){
+  const cat = animCatalog();
+  let onBar = 0;
+  const missing = [];
+  for (const item of cat){
+    if (barHas(animFileName(item.name, 'front'))) onBar++;
+    else missing.push(item.name);
+  }
+  return { total: cat.length, onBar, missing, synced: missing.length === 0 };
+}
+
+/* Shown in the Animations section. Deliberately quiet: a line of text and a button,
+   never a modal, and it stays out of the way once everything is on the bar. */
+function animSyncRender(){
+  const el = $('#animSyncBar');
+  if (!el) return;
+  const st = animSyncState();
+  const fast = !bleUse();
+  if (st.synced){
+    el.className = 'syncBar ok';
+    el.innerHTML = '<span class="syncDot"></span><span>All ' + st.total +
+      ' animations are on the bar. They keep playing with this page closed.</span>';
+    return;
+  }
+  const n = st.missing.length;
+  el.className = 'syncBar';
+  el.innerHTML = '<span class="syncDot"></span><span><b>' + st.onBar + ' of ' + st.total +
+    '</b> animations are stored on the bar. The other ' + n + ' still play, but they stream from ' +
+    'this page, so they stop if it closes or the link drops.</span>' +
+    (fast ? '<button class="small" id="btnAnimSync">Send the other ' + n + '</button>'
+          : '<span class="hint">Switch link to network to send them.</span>');
+  const btn = $('#btnAnimSync');
+  if (btn) btn.onclick = async () => {
+    btn.disabled = true;
+    const was = btn.textContent;
+    try {
+      const r = await animPrerenderAll((done, total, name) => {
+        btn.textContent = 'Sending ' + done + '/' + total + '...';
+      });
+      toast(r.failed.length ? 'Sent, but some did not go: ' + r.failed.slice(0,3).join(', ')
+                            : 'All animations are on the bar now', r.failed.length ? 'err' : 'ok');
+    } catch(e){ toast('Could not finish: ' + (e.message || e), 'err'); }
+    btn.disabled = false; btn.textContent = was;
+    animSyncRender();
+  };
 }
 
 /* All frames of a named animation present on the bar for the front display? */
@@ -9299,7 +9696,175 @@ async function fixRun(){
 
   $('#fixSummary').innerHTML = '<b>' + pass + ' ok</b> · ' + warn + ' warning' + (warn === 1 ? '' : 's') + ' · <b>' + fail + ' problem' + (fail === 1 ? '' : 's') + '</b>';
 }
+/* The bar's crash handler stores the reason in its backup domain, where it survives the
+   reset. Firmware older than v1.0.5 has no endpoint for it, so a 404 means "too old",
+   not "no crash recorded". */
+function crashSet(state, cls){
+  const el = $('#crashState'); if (!el) return;
+  el.textContent = state; el.className = 'badge ' + cls;
+}
+async function crashRead(){
+  crashSet('reading…', 'gray');
+  $('#crashOut').textContent = '';
+  const r = await api('GET', '/api/system/crash');
+  if (r.status === 404){
+    crashSet('not supported', 'gray');
+    $('#crashOut').textContent =
+      'This firmware cannot report it. Update the bar to BarMetal v1.0.5 or newer.';
+    return;
+  }
+  if (!r.ok){
+    crashSet('unreachable', 'red');
+    $('#crashOut').textContent = 'Could not ask the bar: ' + errText(r);
+    return;
+  }
+  const d = r.data;
+  const esc = t => String(t).replace(/[<>&]/g, '');
+  if (!d || typeof d !== 'object'){
+    crashSet('unexpected reply', 'red');
+    $('#crashOut').textContent = 'The bar answered, but not with crash data.';
+    return;
+  }
+  /* A reboot with nothing recorded means no assert ran, so the MCU's own reset cause is
+     the only evidence left - a watchdog expiry, a brownout and a clean restart all look
+     identical without it. */
+  const cause = d.reset_cause || null;
+  const causeText = {
+    watchdog: 'the watchdog fired, which means something stopped responding',
+    'watchdog-window': 'the window watchdog fired',
+    'low-power-fault': 'an illegal low power state',
+    software: 'the firmware asked for it (a crash, an update or a reboot command)',
+    power: 'power was lost or dipped too low',
+    pin: 'the reset pin',
+    'option-byte': 'an option byte reload',
+  };
+  /* Always say something about the reset cause, including that it is missing. Silently
+     omitting the line makes "the bar did not report one" look identical to "this copy of
+     BarPilot is too old to ask", and those need different actions. */
+  const causeLine = cause
+    ? '<br><b>Last reset:</b> ' + esc(cause) +
+      (causeText[cause] ? ' <span style="opacity:.7">- ' + causeText[cause] + '</span>' : '')
+    : '<br><b>Last reset:</b> <span style="opacity:.7">not reported. Needs BarMetal ' +
+      'v1.0.5 or newer on the bar, and this page reloaded (you are on ' +
+      BUILD_TAG + ').</span>';
+  if (!d.recorded){
+    crashSet('none recorded', cause === 'watchdog' ? 'red' : 'green');
+    $('#crashOut').innerHTML = 'No crash recorded since this was last cleared.' + causeLine;
+    return;
+  }
+  crashSet('crash recorded', 'red');
+  /* "at" is where the assert fired. Hundreds of LVGL checks share one message, so the
+     address is the only thing that identifies the actual site. */
+  const at = d.at && d.at !== '0x00000000' ? esc(d.at) : null;
+  $('#crashOut').innerHTML =
+    '<b>Reason:</b> ' +
+    (d.reason ? esc(d.reason) : 'recorded, but the stored message could not be read') +
+    (at ? '<br><b>At:</b> <code>' + at + '</code> <span style="opacity:.7">' +
+          '(send this - it names the exact line)</span>' : '') +
+    causeLine +
+    '<br><span style="opacity:.7">raw ' + esc(d.raw || '?') +
+    ' · this is the last crash, not necessarily the last boot. Clear it so the next ' +
+    'reading is unambiguous.</span>';
+}
+async function crashClear(){
+  const r = await api('DELETE', '/api/system/crash');
+  if (!r.ok){ toast('Could not clear it: ' + errText(r), true); return; }
+  crashSet('cleared', 'green');
+  $('#crashOut').textContent = 'Cleared. The next reading will show only a new crash.';
+  toast('Crash reason cleared');
+}
 $('#btnFixRun').onclick = fixRun;
+$('#btnCrashRead').onclick = crashRead;
+$('#btnCrashClear').onclick = crashClear;
+
+/* LVGL on this device allocates from the system heap, so an "LVGL Assert" crash can be
+   LV_ASSERT_MALLOC reporting that the bar ran out of memory rather than a display fault.
+   Measured on hardware it usually is not: a Wi-Fi scan costs under 2 KB with most of the
+   heap still free. So sample either side of an operation and rule memory in or out on the
+   numbers, rather than assuming. Needs BarMetal v1.0.5 or newer. */
+function healthFmt(b){ return (b / 1024).toFixed(1) + ' KB'; }
+async function healthRead(quiet){
+  const r = await api('GET', '/api/system/health');
+  if (r.status === 404){
+    if (!quiet) $('#healthOut').textContent =
+      'This firmware cannot report it. Update the bar to BarMetal v1.0.5 or newer.';
+    return null;
+  }
+  if (!r.ok || !r.data || typeof r.data !== 'object' || !r.data.heap){
+    if (!quiet) $('#healthOut').textContent = 'Could not ask the bar: ' + errText(r);
+    return null;
+  }
+  const h = r.data.heap;
+  if (!quiet){
+    const pct = h.total ? Math.round((h.free / h.total) * 100) : 0;
+    $('#healthOut').innerHTML =
+      '<b>Free:</b> ' + healthFmt(h.free) + ' of ' + healthFmt(h.total) + ' (' + pct + '%)' +
+      ' · <b>lowest since boot:</b> ' + healthFmt(h.watermark) +
+      '<br><span style="opacity:.7">up ' + (r.data.uptime_s || 0) + ' s' +
+      (r.data.last_crash ? ' · last crash: ' + String(r.data.last_crash).replace(/[<>&]/g,'') : '') +
+      '</span>';
+  }
+  h.uptime_s = r.data.uptime_s;
+  return h;
+}
+/* Scan is the operation that precedes the failure, so measure across exactly that. */
+/* Scanning is /api/wifi/networks - the same call the Wi-Fi page uses. An earlier version
+   of this asked for /api/wifi/scan, which does not exist, so it 404'd instantly and the
+   "scan" it claimed to measure across never happened. */
+async function healthWatch(){
+  const out = $('#healthOut');
+  out.textContent = 'Reading memory…';
+  const before = await healthRead(true);
+  if (!before){ await healthRead(false); return; }
+
+  out.innerHTML = 'Before: <b>' + healthFmt(before.free) + '</b> free · scanning…';
+  const scan = await api('GET', '/api/wifi/networks', { timeout: 45000 });
+  const scanned = scan.ok;
+  const networks = (scan.data && typeof scan.data === 'object' && scan.data.count != null)
+    ? scan.data.count : null;
+
+  /* The bar may be gone for a while after a scan - that is the symptom, so wait it out
+     rather than reporting a failure. Uptime going backwards proves it restarted, which
+     is the difference between "briefly unreachable" and "it rebooted". */
+  let after = await healthRead(true), waited = 0;
+  while (!after && waited < 40){
+    out.innerHTML = 'Before: <b>' + healthFmt(before.free) + '</b> free · ' +
+      'bar unreachable after the scan, waiting… (' + waited + 's)';
+    await new Promise(r => setTimeout(r, 2000));
+    waited += 2;
+    after = await healthRead(true);
+  }
+  if (!after){
+    out.innerHTML = '<b>The bar did not come back within ' + waited + 's.</b>' +
+      '<br><span style="opacity:.7">Free before the scan was ' + healthFmt(before.free) +
+      '. Read the crash reason once it returns.</span>';
+    return;
+  }
+
+  const rebooted = after.uptime_s != null && before.uptime_s != null &&
+                   after.uptime_s < before.uptime_s;
+  const lost = before.free - after.free;
+  let html = '<b>Across one scan</b>' +
+    (networks != null ? ' (' + networks + ' networks found)' : scanned ? '' : ' (the scan itself failed)');
+  if (rebooted){
+    html += '<br><b style="color:var(--red,#e06c5a)">The bar rebooted during this scan</b>' +
+      ' (uptime went ' + before.uptime_s + 's → ' + after.uptime_s + 's), so the memory ' +
+      'figures below are from the fresh boot and cannot be compared.' +
+      '<br>Read the crash reason now - if none is recorded, it was not an assert but a ' +
+      'watchdog reset or a stall.';
+  } else {
+    html += '<br>free before ' + healthFmt(before.free) + ' → after ' + healthFmt(after.free) +
+      ' · <b>' + (lost > 512 ? 'down ' + healthFmt(lost)
+                 : lost < -512 ? 'up ' + healthFmt(-lost) : 'unchanged') + '</b>' +
+      '<br>lowest since boot now ' + healthFmt(after.watermark);
+    if (waited) html += '<br>bar was unreachable for about ' + waited + 's after the scan';
+    html += '<br><span style="opacity:.7">Run it a few times. Memory that never comes ' +
+      'back is a leak; a deep dip that recovers is a transient spike.</span>';
+  }
+  out.innerHTML = html;
+}
+$('#btnHealthRead').onclick = () => healthRead(false);
+$('#btnHealthWatch').onclick = healthWatch;
 $('#btnFixStop').onclick = () => { fixAbort = true; $('#fixSummary').textContent = 'stopped'; };
 sectionHooks.fixit = { enter(){ if (!$('#fixList').children.length) fixRun(); } };
 
@@ -9373,7 +9938,7 @@ async function settingsAdoptFromBar(){
   if (!s || !Object.keys(s).length) return;
   Object.keys(s).forEach(k => { try { localStorage.setItem(k, s[k]); } catch(e){} });
   toast('Loaded your settings from the bar', 'ok');
-  setTimeout(() => location.reload(), 800);
+  setTimeout(() => location.reload(), 800);   /* reload applies them everywhere, incl. ctlRestoreAll */
 }
 
 /* Called on a timer as well as after edits: a long-running page should not be the only
@@ -9411,7 +9976,7 @@ async function settingsPullIfEmpty(){
 /* The helper gained routes over time. An old copy still answers on / and /state, so
    "is it running" is not enough: offering the switch to a helper without /app sends
    people to a 404 and looks like the switch simply did nothing. */
-const HELPER_NEEDS = 28;
+const HELPER_NEEDS = 29;
 let helperVer = null;          /* null = unknown, 0 = running but too old to report */
 
 async function helperProbe(){
@@ -9972,6 +10537,7 @@ $('#btnPrepBar').onclick = async (e) => {
       note.innerHTML = 'Sending <b>' + String(name).replace(/</g,'&lt;') + '</b> (' + done + ' of ' + total + ')';
     });
     if (r.ok) toast('The bar is prepared', 'ok');
+    if (typeof animSyncRender === 'function') animSyncRender();
     else if (r.error) toast(r.error, 'err');
     else toast('Some did not send: ' + (r.failed || []).join(', '), 'err');
   } catch(err){
@@ -9999,7 +10565,7 @@ $('#btnBridgeDrop').onclick = async () => {
   bleVia = null; await bridgeRender(); btStateRender();
 };
 
-setInterval(btStateRender, 3000);
+setInterval(() => { if (!fwUploadBusy) btStateRender(); }, 3000);
 $('#tbTransport').onchange = async () => {
   if (bleUse()){
     const held = Object.keys(store.get('barFiles', {})[barKey()] || {}).length;
@@ -10042,6 +10608,7 @@ $('#tbTransport').onchange = async () => {
     toast('Back to the network link', 'ok');
     pollTop();
     bridgeRender(); prepRender();             /* the panel state is about the link */
+    if (typeof animSyncRender === 'function') animSyncRender();
   }
   store.set('transport', $('#tbTransport').value);
 };
@@ -10181,10 +10748,10 @@ async function bmReboot(target, label){
 }
 
 /* ================= UPDATE CHECK + SELF-UPDATE ================= */
-const APP_VERSION = '1.26';
+const APP_VERSION = '1.27';
 /* bumped on every dev push - shown in diagnostics so "which build am I actually
    running" is never a guess again (the version alone stays 1.25 across dev builds) */
-const BUILD_TAG = '1.26'; /* keep in step with the .ver badge in the top bar */
+const BUILD_TAG = '1.27'; /* keep in step with the .ver badge in the top bar */
 function cmpVer(a, b){
   const pa = String(a).split('.'), pb = String(b).split('.');
   for (let i = 0; i < 3; i++){ const d = (Number(pa[i]) || 0) - (Number(pb[i]) || 0); if (d) return d; }
@@ -10247,12 +10814,72 @@ let calHandled = store.get('calHandled', {});
 let calLastSync = 0;
 
 function icsUnfold(text){ return text.replace(/\r\n/g, '\n').replace(/\n[ \t]/g, ''); }
+/* Exchange writes WINDOWS timezone names ("Pacific Standard Time"), not IANA zones, and
+   one feed can carry several. Treating those as local wall time silently shifts every
+   event by the offset between the organiser's zone and yours - a Mountain meeting shows
+   an hour late, an Eastern one three hours late. Map the common Windows names to IANA
+   and resolve the real offset for that instant, so DST is handled too. */
+const ICS_WIN_TZ = {
+  'dateline standard time':'Etc/GMT+12','utc-11':'Etc/GMT+11','hawaiian standard time':'Pacific/Honolulu',
+  'alaskan standard time':'America/Anchorage','pacific standard time':'America/Los_Angeles',
+  'pacific standard time (mexico)':'America/Tijuana','us mountain standard time':'America/Phoenix',
+  'mountain standard time':'America/Denver','mountain standard time (mexico)':'America/Chihuahua',
+  'central standard time':'America/Chicago','central standard time (mexico)':'America/Mexico_City',
+  'canada central standard time':'America/Regina','central america standard time':'America/Guatemala',
+  'eastern standard time':'America/New_York','us eastern standard time':'America/New_York',
+  'sa pacific standard time':'America/Bogota','atlantic standard time':'America/Halifax',
+  'newfoundland standard time':'America/St_Johns','e. south america standard time':'America/Sao_Paulo',
+  'argentina standard time':'America/Argentina/Buenos_Aires','greenwich standard time':'Etc/GMT',
+  'gmt standard time':'Europe/London','w. europe standard time':'Europe/Berlin',
+  'central europe standard time':'Europe/Budapest','romance standard time':'Europe/Paris',
+  'central european standard time':'Europe/Warsaw','w. central africa standard time':'Africa/Lagos',
+  'gtb standard time':'Europe/Bucharest','fle standard time':'Europe/Kiev',
+  'israel standard time':'Asia/Jerusalem','e. europe standard time':'Europe/Chisinau',
+  'south africa standard time':'Africa/Johannesburg','russian standard time':'Europe/Moscow',
+  'arab standard time':'Asia/Riyadh','arabic standard time':'Asia/Baghdad',
+  'iran standard time':'Asia/Tehran','arabian standard time':'Asia/Dubai',
+  'pakistan standard time':'Asia/Karachi','india standard time':'Asia/Kolkata',
+  'bangladesh standard time':'Asia/Dhaka','se asia standard time':'Asia/Bangkok',
+  'china standard time':'Asia/Shanghai','singapore standard time':'Asia/Singapore',
+  'w. australia standard time':'Australia/Perth','tokyo standard time':'Asia/Tokyo',
+  'korea standard time':'Asia/Seoul','cen. australia standard time':'Australia/Adelaide',
+  'aus eastern standard time':'Australia/Sydney','e. australia standard time':'Australia/Brisbane',
+  'new zealand standard time':'Pacific/Auckland',
+};
+/* Offset (ms) that `zone` was at this UTC instant - derived from the platform tz database,
+   so DST is correct for the date in question rather than assumed. */
+function icsZoneOffset(zone, utcMs){
+  try {
+    const dtf = new Intl.DateTimeFormat('en-US', { timeZone: zone, hour12: false,
+      year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit' });
+    const p = {};
+    for (const part of dtf.formatToParts(new Date(utcMs))) p[part.type] = part.value;
+    const asUTC = Date.UTC(+p.year, +p.month - 1, +p.day, +(p.hour === '24' ? 0 : p.hour), +p.minute, +p.second);
+    return asUTC - utcMs;
+  } catch(e){ return null; }   /* unknown zone: caller falls back to local wall time */
+}
 function icsParseDate(val, params){
   if (/VALUE=DATE(;|$)/.test(params) || /^\d{8}$/.test(val)) return null; /* all-day */
   const m = val.match(/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)?(Z)?$/);
   if (!m) return null;
   if (m[7]) return Date.UTC(+m[1], +m[2]-1, +m[3], +m[4], +m[5], +(m[6]||0));
-  /* TZID / floating: treated as local wall time */
+  const tzm = /TZID=([^;:]+)/.exec(params || '');
+  if (tzm){
+    const raw = tzm[1].trim().replace(/^"|"$/g, '');
+    const zone = ICS_WIN_TZ[raw.toLowerCase()] || (raw.indexOf('/') > 0 ? raw : null);
+    if (zone){
+      /* wall time -> UTC: guess, then correct using the offset actually in force then */
+      const guess = Date.UTC(+m[1], +m[2]-1, +m[3], +m[4], +m[5], +(m[6]||0));
+      let off = icsZoneOffset(zone, guess);
+      if (off !== null){
+        let utc = guess - off;
+        const off2 = icsZoneOffset(zone, utc);          /* re-check across a DST edge */
+        if (off2 !== null && off2 !== off) utc = guess - off2;
+        return utc;
+      }
+    }
+  }
+  /* no TZID, or a zone we cannot resolve: floating time, treat as local wall time */
   return new Date(+m[1], +m[2]-1, +m[3], +m[4], +m[5], +(m[6]||0)).getTime();
 }
 function icsDuration(v){
@@ -10275,6 +10902,10 @@ function icsParse(text){
     else if (name === 'DURATION') ev.durMs = icsDuration(val);
     else if (name === 'SUMMARY') ev.title = val.replace(/\\,/g, ',').replace(/\\n/g, ' ').replace(/\\\\/g, '\\');
     else if (name === 'STATUS') ev.status = val.toUpperCase();
+    /* Exchange puts the REAL free/busy state here; STATUS stays CONFIRMED even for
+       events shown as tentative or free in Outlook. Without this a "Free" block and a
+       tentative hold both drive the bar to BUSY. */
+    else if (name === 'X-MICROSOFT-CDO-BUSYSTATUS') ev.msBusy = val.toUpperCase();
     else if (name === 'TRANSP') ev.transp = val.toUpperCase();
     else if (name === 'UID') ev.uid = val;
     else if (name === 'RRULE') ev.rrule = val;
@@ -10287,6 +10918,11 @@ function icsParse(text){
     else if (name === 'RECURRENCE-ID') ev.recurId = icsParseDate(val, head);
   }
   return out;
+}
+/* Tentative holds are usually not a reason to light the bar, so they are off by default. */
+function calIncludeTentative(){
+  const el = document.getElementById('calTentative');
+  return !!(el && el.checked);
 }
 function icsExpand(evs, winStart, winEnd){
   const out = [];
@@ -10303,6 +10939,8 @@ function icsExpand(evs, winStart, winEnd){
     if (ev.allDay || ev.start == null) continue;
     if (ev.status === 'CANCELLED') continue;
     if (ev.transp === 'TRANSPARENT') continue; /* marked "free" */
+    if (ev.msBusy === 'FREE') continue;        /* Exchange: shown as free */
+    if (ev.msBusy === 'TENTATIVE' && !calIncludeTentative()) continue;
     const durMs = ev.end != null ? ev.end - ev.start : (ev.durMs || 30*60000);
     if (durMs <= 0) continue;
     const overridden = (ev.rrule && ev.uid && replaced[ev.uid]) || [];
@@ -10418,17 +11056,90 @@ function calRenderFeeds(){
   });
   if (!calFeeds.length) el.innerHTML = '<div class="hint">no feeds yet - add your calendar\'s secret ICS address below</div>';
 }
+/* The upcoming list only ever showed times, so "2:00" gave no clue whether it meant
+   today or tomorrow - which matters when the window is the next 24 hours and rolls over
+   midnight. Events are grouped under a dated header, and each day gets a slim track
+   showing where its events fall across the day, so the shape of the day reads at a
+   glance without having to parse a list. */
+function calDayLabel(d, todayKey, tomorrowKey){
+  const key = calDayKey(d);
+  const dow = d.toLocaleDateString([], { weekday: 'short' });
+  const date = d.toLocaleDateString([], { day: 'numeric', month: 'short' });
+  if (key === todayKey) return { lead: 'Today', rest: dow + ' ' + date, today: true };
+  if (key === tomorrowKey) return { lead: 'Tomorrow', rest: dow + ' ' + date, today: false };
+  return { lead: dow, rest: date, today: false };
+}
+function calDayKey(d){ return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+
 function calRenderUpcoming(){
   const el = $('#calUpcoming'), now = Date.now();
-  if (!calEvents.length){ el.textContent = 'nothing in the next 24 hours'; return; }
-  el.innerHTML = calEvents.slice(0, 12).map(ev => {
-    const cur = now >= ev.start && now < ev.end;
-    const t = new Date(ev.start).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '-' + new Date(ev.end).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    return '<div style="' + (cur ? 'color:var(--green);font-weight:700' : '') + '">' + (cur ? '● ' : '') + t + '  ' + String(ev.title).replace(/[<>&]/g, '') + (calHandled[ev.key] ? ' ✓' : '') + '</div>';
+  if (!calEvents.length){
+    el.innerHTML = '<div class="calEmpty">Nothing scheduled in the next 24 hours</div>';
+    return;
+  }
+  const today = new Date(), tomorrow = new Date(now + 86400000);
+  const todayKey = calDayKey(today), tomorrowKey = calDayKey(tomorrow);
+
+  /* group by calendar day, preserving the existing sort */
+  const days = [];
+  for (const ev of calEvents.slice(0, 24)){
+    const d = new Date(ev.start), key = calDayKey(d);
+    let g = days.find(x => x.key === key);
+    if (!g){ g = { key, date: d, events: [] }; days.push(g); }
+    g.events.push(ev);
+  }
+
+  const esc = t => String(t).replace(/[<>&]/g, '');
+  const hhmm = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+
+  el.innerHTML = days.map(g => {
+    const lab = calDayLabel(g.date, todayKey, tomorrowKey);
+    const dayStart = new Date(g.date); dayStart.setHours(0, 0, 0, 0);
+    const dayMs = 86400000;
+
+    /* one block per event, positioned by time of day */
+    const blocks = g.events.map(ev => {
+      const from = Math.max(0, (ev.start - dayStart.getTime()) / dayMs);
+      const to = Math.min(1, (ev.end - dayStart.getTime()) / dayMs);
+      const cur = now >= ev.start && now < ev.end;
+      const when = hhmm(ev.start) + ' - ' + hhmm(ev.end);
+      return '<i class="calBlk' + (cur ? ' now' : '') + '" style="left:' + (from * 100).toFixed(2) +
+        '%;width:' + Math.max(0.8, (to - from) * 100).toFixed(2) + '%" title="' + when + '  ' +
+        esc(ev.title) + '"></i>';
+    }).join('');
+
+    /* a quarter-day grid, so the track carries the time of day on its own */
+    const ticks = [25, 50, 75].map(pc => '<i class="calTick" style="left:' + pc + '%"></i>').join('');
+    const scale = '<div class="calScale">' +
+      '<span class="s0">12a</span>' +
+      '<span class="sMid" style="left:25%">6a</span>' +
+      '<span class="sMid" style="left:50%">noon</span>' +
+      '<span class="sMid" style="left:75%">6p</span>' +
+      '<span class="sEnd">12a</span></div>';
+    const nowMark = lab.today
+      ? '<i class="calNow" style="left:' + (((now - dayStart.getTime()) / dayMs) * 100).toFixed(2) + '%"></i>'
+      : '';
+
+    const rows = g.events.map(ev => {
+      const cur = now >= ev.start && now < ev.end;
+      const done = !cur && ev.end <= now;
+      return '<div class="calRow' + (cur ? ' now' : '') + (done ? ' past' : '') + '">' +
+        '<span class="calTime">' + hhmm(ev.start) + '<span class="calDash">-</span>' + hhmm(ev.end) + '</span>' +
+        '<span class="calTitle">' + esc(ev.title) + '</span>' +
+        (calHandled[ev.key] ? '<span class="calDone" title="the bar was set for this">done</span>' : '') +
+        '</div>';
+    }).join('');
+
+    return '<section class="calDay' + (lab.today ? ' isToday' : '') + '">' +
+      '<header class="calHead"><b>' + lab.lead + '</b><span>' + lab.rest + '</span>' +
+      '<span class="calCount">' + g.events.length + '</span></header>' +
+      '<div class="calTrack">' + ticks + blocks + nowMark + '</div>' + scale +
+      rows + '</section>';
   }).join('');
 }
 function calCfgSave(){
-  store.set('calCfg', { on: $('#calOn').checked, lead: $('#calLead').value, banner: $('#calBanner').value, cap: $('#calCap').value });
+  store.set('calCfg', { on: $('#calOn').checked, lead: $('#calLead').value, banner: $('#calBanner').value,
+    cap: $('#calCap').value, tentative: $('#calTentative').checked });
   $('#calState').textContent = $('#calOn').checked ? 'watching' : 'off';
   $('#calState').className = 'badge ' + ($('#calOn').checked ? 'green' : 'gray');
 }
@@ -10481,11 +11192,13 @@ $('#calFile').onchange = () => {
     calSync();
   });
 };
-['calOn','calLead','calBanner','calCap'].forEach(id => $('#' + id).onchange = calCfgSave);
+['calOn','calLead','calBanner','calCap','calTentative'].forEach(id => $('#' + id).onchange = calCfgSave);
+$('#calTentative').addEventListener('change', () => calSync());   /* re-filter immediately */
 sectionHooks.calendar = { enter(){ helperStatePoll(); calRenderFeeds(); calRenderUpcoming(); if (calFeeds.length && Date.now() - calLastSync > 60000) calSync(); } };
 {
   const c = store.get('calCfg', null);
-  if (c){ $('#calOn').checked = !!c.on; $('#calLead').value = c.lead || '60'; $('#calBanner').value = c.banner || 'title'; $('#calCap').value = c.cap || '120'; }
+  if (c){ $('#calOn').checked = !!c.on; $('#calLead').value = c.lead || '60'; $('#calBanner').value = c.banner || 'title'; $('#calCap').value = c.cap || '120';
+    $('#calTentative').checked = !!c.tentative; }
   calCfgSave();
 }
 
@@ -13075,6 +13788,12 @@ $('#tokenInput').value = store.get('token', '');
 $('#hostInput').onchange = () => { store.set('host', $('#hostInput').value.trim()); connState = null; pollTop(); };
 $('#tokenInput').onchange = () => store.set('token', $('#tokenInput').value);
 consoleInit();
+/* Generic persistence goes on LAST, after every bespoke restore above has populated its
+   own widgets: restore fills in everything nobody hand-wired, then the watchers keep it
+   saved from here on. Ordering matters - doing this earlier would let the generic layer
+   overwrite a value a dedicated restore was about to set (or vice versa). */
+ctlRestoreAll();
+ctlWatchAll();
 $('#startType').onchange();
 setSection(store.get('section', 'quick'));
 pollTop();

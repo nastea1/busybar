@@ -4,7 +4,7 @@ An **unofficial, single-file web app** for controlling a BUSY Bar® over its loc
 Everything lives in one `barpilot.html` - no install, no server, no build step, no dependencies.
 Double-click it on Windows or macOS and it talks straight to your bar.
 
-![Version](https://img.shields.io/badge/version-1.26-blue) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+![Version](https://img.shields.io/badge/version-1.27-blue) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 ![Animations gallery](docs/animations.png)
 
@@ -31,7 +31,8 @@ If your browser is picky about `file://` pages, serve the folder instead:
 
 Light and dark themes and two colour-blind palettes are in the top bar. BarPilot checks for new releases daily - a green **⬆** chip appears in the top bar when
 one is out, and clicking it updates in place (Chrome/Edge) or downloads the new file.
-Settings live in your browser and survive updates.
+Settings save themselves as you change them and are stored **on the bar**, so they follow
+it to any machine and any copy of BarPilot - and survive updates.
 
 ## What's inside
 
@@ -40,7 +41,7 @@ Settings live in your browser and survive updates.
 | Section | Covers |
 |---|---|
 | Quick Status | **Messages** - one list, two ways to use it: send a single line or rotate the whole list (live crypto prices, per-line colours, inline stamps + animated stamps placed where you type them), **weekly busy schedule** (recurring auto-meeting blocks), **night mode** (dim / display-off / away-message on a timer or nightly schedule), **fully configurable one-click presets** (text, icon, colour, flashing, LED, duration, on-bar icon - ON AIR / FOCUS / DND / AVAILABLE / COME IN / ON A CALL / BACK AT…), scrolling messages, **meeting mode** (flashing red banner + live countdown + blinking LED, pickable banner text), END BUSY reset, desktop shortcut generator (`.cmd` / `.command`) |
-| Calendar | **ICS calendar feeds → automatic meeting mode**: Google, Outlook / Microsoft 365 (incl. **Teams** meetings), iCloud, Fastmail, Calendly, 8x8/Zoom-synced events - the bar goes BUSY when events start (configurable lead, event title as banner, duration cap; daily/weekly recurrence). **On-call hook**: auto-BUSY while you're actually in a call - on Windows two independent detectors (the OS mic/camera-usage records in both registry hives, plus live audio capture sessions - so it works even where newer Teams builds stop writing the records), on macOS ControlCenter's sensor attributions (any app using mic/camera), and a local webhook (`curl 127.0.0.1:8765/hook?state=on`) wires up everything else (Stream Deck, Shortcuts, watchers). Banner text, display flash and LED blink are configurable (changing the banner mid-call re-labels the live banner), the **count-up matches the real call length** even when the banner starts mid-call, and a **"what does Windows see?" debug view** shows the raw detection data when something misbehaves. Feeds and call state go through the local helper - providers block direct browser fetches |
+| Calendar | **ICS calendar feeds → automatic meeting mode**: Google, Outlook / Microsoft 365 (incl. **Teams** meetings), iCloud, Fastmail, Calendly, 8x8/Zoom-synced events - the bar goes BUSY when events start (configurable lead, event title as banner, duration cap; daily/weekly recurrence). Organiser timezones are honoured (including Exchange's Windows zone names), events marked free are skipped, and tentative ones are opt-in. **On-call hook**: auto-BUSY while you're actually in a call - on Windows two independent detectors (the OS mic/camera-usage records in both registry hives, plus live audio capture sessions - so it works even where newer Teams builds stop writing the records), on macOS ControlCenter's sensor attributions (any app using mic/camera), and a local webhook (`curl 127.0.0.1:8765/hook?state=on`) wires up everything else (Stream Deck, Shortcuts, watchers). Banner text, display flash and LED blink are configurable (changing the banner mid-call re-labels the live banner), the **count-up matches the real call length** even when the banner starts mid-call, and a **"what does Windows see?" debug view** shows the raw detection data when something misbehaves. Feeds and call state go through the local helper - providers block direct browser fetches |
 | Dashboard | device / firmware / system / power status, log dump |
 | Timer | start/pause/resume/stop sessions (simple, infinite, interval), both timer profiles, raw snapshot JSON |
 | Draw | full canvas composer: text, rectangles, images, animations, countdowns; priority, LED blink, JSON mode; audio; asset upload |
@@ -60,6 +61,80 @@ Settings live in your browser and survive updates.
 | Troubleshooter | guided checks - connection, API access, power, firmware, display control, Wi-Fi, local helper - with the fix for each and buttons that apply it |
 
 Destructive actions always ask for confirmation first.
+
+## What's new in 1.27
+
+**Outlook and Exchange calendar feeds now show the right times.** Exchange writes
+Windows timezone names ("Mountain Standard Time") rather than IANA zones, and a single
+feed carries one per organiser - so a meeting booked by someone in another zone was
+displayed at their wall-clock time, not yours. An hour off for Mountain, three for
+Eastern. Those names are now mapped to real zones with the offset resolved for that
+specific date, so daylight time is right too. IANA-name feeds are unaffected, and an
+unrecognised zone still falls back to local time rather than failing.
+
+**Tentative and free events no longer set the bar to BUSY.** Exchange keeps
+`STATUS:CONFIRMED` even for events Outlook shows as tentative or free; the real state is
+in `X-MICROSOFT-CDO-BUSYSTATUS`, which was being ignored. Events marked free are now
+always skipped, and tentative ones are skipped by default - with a new **include
+tentative** checkbox on the Calendar card if you want them to count.
+
+**Every setting sticks now, and follows the bar.** Most controls only saved if a handler
+had been wired for them individually, and most had none - so changing something, moving
+to another page and coming back showed the old value. All meaningful settings are now
+saved as you change them and restored on load, and because they share the same storage
+the bar sync already carries, they travel with the bar to any machine and any copy of
+BarPilot, whether you open the file directly or load it from the helper. Secrets (API
+token, Wi-Fi and Claude keys), values read live from the bar (brightness, volume, name,
+clock) and one-shot fields like the console request builder are deliberately left out.
+
+**Night mode's nightly schedule now works without opening the page first.** The schedule
+was only loaded when you visited Quick Status, but the timer that acts on it runs from
+the moment the page opens - so on any session where you had not been to that page, the
+schedule looked switched off, and a night mode that was already running would end early.
+The ticker settings had the same problem. Both now load with the page.
+
+**Animations keep playing after you close BarPilot.** Playback used to be streamed frame
+by frame from the page, so closing the tab, sleeping the laptop or a dropped Wi-Fi link
+stopped the animation. Animations are now also written to the bar as files it can play on
+its own - BarPilot sends the frames once, then a single command starts it, and the bar
+carries on unattended. Streaming still works exactly as before for anything not stored, so
+nothing you already use changes.
+
+**The Animations section tells you what the bar actually has.** A line at the top shows how
+many animations are stored on the bar and offers to send the rest, checking again as you
+use it so newly added or edited animations do not go stale. Sending them is optional and
+never interrupts what you are doing - it only makes playback survive a disconnect.
+
+**The live screen preview no longer overloads the bar.** The preview and the mirror both
+polled on a fixed timer that did not wait for the previous round to finish, so whenever
+the bar was slower than the interval - which it often is over USB - requests piled up on
+top of each other. Every one of them makes the bar lock its display and copy a frame, so
+stacked rounds starved the display, showed up as the connection flapping green and red,
+and could take the bar down. Each round now starts only when the last one has finished,
+and backs off when the bar is struggling.
+
+**The Troubleshooter can read why the bar last crashed, and watch its memory.** The bar has
+always recorded the reason and kept it across the reboot, but nothing could read it back, so
+a reboot left you guessing. **Read crash reason** now shows it in plain words, along with the
+address it went down at and what caused the last reset, and **Clear it** wipes the record so
+the next reading is unambiguous. **Check memory** and **Watch across a scan** sample free heap
+either side of a scan, which is how you tell a real memory problem from one that only looks
+like it: an "LVGL Assert" can be the bar running out of memory, but on this hardware a scan
+costs under 2 KB with most of the heap free, so the numbers usually rule memory out. Needs
+BarMetal v1.0.5 or newer on the bar - that release is still in testing, so on the firmware
+available today these buttons say the bar cannot answer rather than reporting a false
+all-clear.
+
+**The next 24 hours now reads as a day, not a list.** Upcoming events are grouped under
+**Today** and **Tomorrow** with the date beside each, and each day carries a slim 24 hour
+timeline marked at 6 a.m., noon and 6 p.m. with a live marker for the current time - so a
+morning that is booked solid is obvious at a glance. Exact times stay listed underneath,
+and hovering any block on the timeline names the event and its time.
+
+**No more "Animation paused / resumed" messages out of nowhere.** A single slow request
+was being read as the screen being taken over, and announced immediately. One missed
+frame is invisible on the bar, so brief hiccups now pass in silence; only a sustained
+run says anything, and it names the real cause.
 
 ## What's new in 1.26
 
@@ -107,7 +182,7 @@ Everything since 1.18, tested against a real bar over USB, Wi-Fi and Bluetooth:
   button) instead of silently eating the link.
 - **Quick messages diagnose their own 409s**: the toast names what actually owns the
   screen - and if it is your own night mode, the message wins and night lifts.
-- **Helper v28** (`barpilot-usage-helper.py`): serves the app at `127.0.0.1:8765/app`,
+- **Helper v29** (`barpilot-usage-helper.py`): serves the app at `127.0.0.1:8765/app`,
   syncs settings across origins and to the bar, proxies calendar feeds, runs the webhook
   and both call detectors, installs its own optional add-ons, and is hardened against the
   crashes and silent failures found in the field. BarPilot checks the helper version and
